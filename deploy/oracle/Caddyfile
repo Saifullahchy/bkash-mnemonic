@@ -1,0 +1,23 @@
+# Caddy gets and renews Let's Encrypt certificates by itself once DNS points here
+# and ports 80/443 are open. Domains come from deploy/oracle/.env.
+
+(proxy) {
+	encode zstd gzip
+	reverse_proxy {args[0]} {
+		# Overwrite whatever the visitor sent: web/admin read the visitor IP from X-Real-IP
+		# (CLIENT_IP_HEADER=x-real-ip), so it must only ever come from here.
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+{$WEB_DOMAIN} {
+	import proxy web:3000
+}
+
+{$ADMIN_DOMAIN} {
+	import proxy admin:3002
+}
+
+{$API_DOMAIN} {
+	import proxy api:4000
+}
