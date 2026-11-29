@@ -1,0 +1,105 @@
+# Production stack for one server (Oracle Cloud Always Free VM, or any Linux box with Docker).
+#
+#   Caddy (ports 80/443, automatic HTTPS)
+#     ├── WEB_DOMAIN    → web   :3000
+#     ├── ADMIN_DOMAIN  → admin :3002
+#     └── API_DOMAIN    → api   :4000
+#   web and admin call the API over the private Docker network (http://api:4000/v1).
+#
+# Images are built by GitHub Actions (.github/workflows/docker-images.yml) and only pulled here,
+# because a 1 GB server can't build Next.js. On a bigger server `./deploy.sh --build` builds locally.
+#
+# All values come from deploy/oracle/.env (see .env.example). Run from this folder:
+#   ./deploy.sh
+
+name: offer-finder
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *restart
+    build: ../../api
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in .env}-api:${IMAGE_TAG:-latest}
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: info
+      PORT: "4000"
+      MONGODB_URI: ${MONGODB_URI:?set MONGODB_URI in .env}
+      REDIS_URL: redis://redis:6379
+      PUBLIC_SITE_URL: https://${WEB_DOMAIN}
+      CORS_ORIGINS: https://${WEB_DOMAIN},https://${ADMIN_DOMAIN}
+      SESSION_SECRET: ${SESSION_SECRET:?run ./make-env.sh}
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:?run ./make-env.sh}
+      OPEN_TOKEN_SECRET: ${OPEN_TOKEN_SECRET:?run ./make-env.sh}
+      FINGERPRINT_SALT: ${FINGERPRINT_SALT:?run ./make-env.sh}
+      PROXY_SECRET: ${PROXY_SECRET:?run ./make-env.sh}
+      STORAGE_DRIVER: imagekit
+      IMAGEKIT_PRIVATE_KEY: ${IMAGEKIT_PRIVATE_KEY:?set IMAGEKIT_PRIVATE_KEY in .env}
+      IMAGEKIT_URL_ENDPOINT: ${IMAGEKIT_URL_ENDPOINT}
+      IMAGEKIT_FOLDER: ${IMAGEKIT_FOLDER}
+      SMTP_URL: ${SMTP_URL:-}
+      TRUST_PROXY: "1"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  web:
+    <<: *restart
+    build:
+      context: ../../web
+      args:
+        NEXT_PUBLIC_SITE_URL: https://${WEB_DOMAIN}
+        API_URL: http://api:4000/v1
+        IMAGE_REMOTE_PATTERNS: ${IMAGE_REMOTE_PATTERNS}
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in .env}-web:${IMAGE_TAG:-latest}
+    environment:
+      PROXY_SECRET: ${PROXY_SECRET}
+      CLIENT_IP_HEADER: x-real-ip
+    depends_on: [api]
+
+  admin:
+    <<: *restart
+    build:
+      context: ../../admin
+      args:
+        NEXT_PUBLIC_SITE_URL: https://${WEB_DOMAIN}
+        API_URL: http://api:4000/v1
+        IMAGE_REMOTE_PATTERNS: ${IMAGE_REMOTE_PATTERNS}
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in .env}-admin:${IMAGE_TAG:-latest}
+    environment:
+      PROXY_SECRET: ${PROXY_SECRET}
+      CLIENT_IP_HEADER: x-real-ip
+    depends_on: [api]
+
+  redis:
+    <<: *restart
+    image: redis:8.2-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  caddy:
+    <<: *restart
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:?set WEB_DOMAIN in .env}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?set ADMIN_DOMAIN in .env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web, admin, api]
+
+volumes:
+  caddy-data:
+  caddy-config:

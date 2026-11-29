@@ -179,6 +179,10 @@ never saved and the stored hashes can't be reversed by guessing.
 
 ## Deploy
 
+**Oracle Cloud (one VM, dellly.com subdomains):** follow
+[`deploy/oracle/README.md`](deploy/oracle/README.md). The rest of this section is the general
+guide for any host.
+
 The three services run on any host that offers Node.js 22 or Docker: a VPS, a container platform or
 a managed Node host. Each service is independent and gets its own address:
 
