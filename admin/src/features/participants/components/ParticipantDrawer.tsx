@@ -19,6 +19,7 @@ import {
 } from "../api/participantsApi";
 import type { ParticipantLink } from "../types";
 import { ParticipantStatusBadge } from "./ParticipantStatusBadge";
+import { openDialog } from "@/lib/dialog";
 
 /** Why open attempts didn't count, in plain words. */
 const REASONS: Record<string, string> = {
@@ -57,7 +58,7 @@ export function ParticipantDrawer({ id, onClose }: { id: string; onClose: () => 
   const [confirmVoid, setConfirmVoid] = useState<ParticipantLink | null>(null);
 
   useEffect(() => {
-    ref.current?.showModal();
+    if (ref.current) openDialog(ref.current);
   }, []);
 
   const run = async (action: Promise<{ error?: unknown }>, success: string) => {

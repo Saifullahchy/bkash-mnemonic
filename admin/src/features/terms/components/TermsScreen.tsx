@@ -22,6 +22,7 @@ import {
 } from "../api/termsApi";
 import { RichTextEditor } from "./RichTextEditor";
 import { TermsPreview } from "./TermsPreview";
+import { openDialog } from "@/lib/dialog";
 
 const SUMMARY_MAX = 160;
 const fmt = formatDateTime;
@@ -88,7 +89,7 @@ function TermsEditorForm({ terms, onReload }: { terms: AdminTerms | null; onRelo
 
   useEffect(() => {
     const dialog = previewRef.current;
-    if (previewOpen && dialog && !dialog.open) dialog.showModal();
+    if (previewOpen && dialog && !dialog.open) openDialog(dialog);
   }, [previewOpen]);
 
   const summaryTooLong = draft.summary.length > SUMMARY_MAX;
