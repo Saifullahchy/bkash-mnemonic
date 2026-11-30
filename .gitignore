@@ -23,3 +23,6 @@ api/outbox/
 .DS_Store
 .idea/
 .vscode/
+
+# Site files other projects drop into the shared Caddy (deploy/oracle/sites/README.md)
+deploy/oracle/sites/*.caddy

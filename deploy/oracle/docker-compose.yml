@@ -96,6 +96,7 @@ services:
       API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on: [web, admin, api]
