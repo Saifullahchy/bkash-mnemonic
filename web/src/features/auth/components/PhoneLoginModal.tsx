@@ -9,7 +9,7 @@ import { ModalCloseButton } from "@/components/ui/Modal";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { PHONE_COUNTRY_CODE } from "@/lib/constants";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { modalOpened } from "@/store/slices/uiSlice";
 import { useLoginWithPhoneMutation } from "../api/authApi";
 import { phoneLoginSchema, type PhoneLoginInput, type PhoneLoginValues } from "../schemas";
@@ -22,6 +22,8 @@ interface PhoneLoginModalProps {
 
 export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
   const dispatch = useAppDispatch();
+  // Logging in to share a campaign: its terms are the ones being agreed to.
+  const campaignId = useAppSelector((state) => state.ui.pendingShareCampaignId) ?? undefined;
   const phoneId = useId();
   const termsId = useId();
 
@@ -88,7 +90,7 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
                 errors.phone && "border-red-500 focus-within:border-red-500",
               )}
             >
-              <span className="text-sm leading-[normal] font-extrabold text-[#21181c]">
+              <span className="text-base leading-[normal] font-extrabold text-[#21181c]">
                 {PHONE_COUNTRY_CODE}
               </span>
               <span aria-hidden className="h-[22px] w-px shrink-0 bg-[#eae3e6]" />
@@ -102,7 +104,8 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
                 autoFocus
                 aria-invalid={Boolean(errors.phone)}
                 aria-describedby={errors.phone ? `${phoneId}-error` : undefined}
-                className="h-full min-w-0 flex-1 bg-transparent text-sm leading-[normal] text-[#21181c] outline-none placeholder:text-[#8e8589]"
+                // 16px: iPhones zoom the page into any text field smaller than that.
+                className="h-full min-w-0 flex-1 bg-transparent text-base leading-[normal] text-[#21181c] outline-none placeholder:text-[#8e8589]"
                 {...register("phone")}
               />
             </div>
@@ -153,7 +156,9 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
                   type="button"
                   className="font-semibold text-[#e2136e] underline"
                   onClick={() =>
-                    dispatch(modalOpened({ type: "terms", returnTo: { type: "login" } }))
+                    dispatch(
+                      modalOpened({ type: "terms", campaignId, returnTo: { type: "login" } }),
+                    )
                   }
                 >
                   Terms &amp; Conditions

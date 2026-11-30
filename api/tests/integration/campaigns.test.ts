@@ -57,12 +57,14 @@ describe("GET /v1/campaigns", () => {
       status: "live",
       reward: {
         title: "iPhone 18 Pro",
+        headline: "You could win an",
         rank: 1,
         bannerImageUrl: null,
         // No tile picture of its own → reuses the older prize picture.
         tileImageUrl: "https://cdn.example.com/prize.png",
       },
       totalOpens: 78540,
+      termsHtml: null,
     });
     expect(res.headers["cache-control"]).toContain("public");
   });

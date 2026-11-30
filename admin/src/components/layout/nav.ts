@@ -11,6 +11,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/campaigns", label: "Campaigns", icon: "/images/icons/nav-mega.svg" },
   { href: "/leaderboard", label: "Leaderboard", icon: "/images/icons/nav-trophy.svg" },
   { href: "/participants", label: "Participants", icon: "/images/icons/nav-users.svg" },
+  { href: "/homepage", label: "Homepage", icon: "/images/icons/nav-home.svg" },
   { href: "/terms", label: "Terms & Conditions", icon: "/images/icons/nav-file.svg" },
   { href: "/export", label: "Export Data", icon: "/images/icons/nav-dl.svg" },
 ];

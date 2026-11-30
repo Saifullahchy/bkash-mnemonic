@@ -8,10 +8,15 @@ export interface Campaign {
   slug: string;
   name: string;
   merchantName: string;
+  /** Saved merchant this campaign uses; name, category and logo are copied from it. */
+  merchantId: Types.ObjectId | null;
+  merchantCategory: string;
   offerTitle: string;
   description: string;
   reward: {
     title: string;
+    /** Line above the prize on the shared-link page; empty → "You could win an". */
+    headline: string;
     /** Artwork that replaces the whole reward banner; unset → the built-in design. */
     bannerImageUrl: string | null;
     /** Prize picture for the shared-link tile and the built-in reward banner. */
@@ -23,6 +28,8 @@ export interface Campaign {
     rankingBasis: (typeof RANKING_BASIS)[number];
   };
   schedule: { startAt: Date; endAt: Date; validityLabel: string };
+  /** This campaign's terms (sanitised rich text); empty → the site-wide terms. */
+  termsHtml: string;
   media: { bannerUrl: string | null; logoUrl: string | null };
   settings: {
     requirePhone: boolean;
@@ -63,11 +70,14 @@ const campaignSchema = new Schema<Campaign>(
     slug: { type: String, required: true, trim: true, lowercase: true, maxlength: 80 },
     name: { type: String, required: true, trim: true, maxlength: 80 },
     merchantName: { type: String, required: true, trim: true, maxlength: 60 },
+    merchantId: { type: Schema.Types.ObjectId, ref: "Merchant", default: null },
+    merchantCategory: { type: String, default: "", trim: true, maxlength: 40 },
     offerTitle: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, default: "", trim: true, maxlength: 600 },
 
     reward: {
       title: { type: String, required: true, trim: true, maxlength: 80 },
+      headline: { type: String, default: "", trim: true, maxlength: 40 },
       imageUrl: { type: String, default: null },
       bannerImageUrl: { type: String, default: null },
       tileImageUrl: { type: String, default: null },
@@ -81,6 +91,8 @@ const campaignSchema = new Schema<Campaign>(
       endAt: { type: Date, required: true },
       validityLabel: { type: String, default: "", trim: true, maxlength: 40 },
     },
+
+    termsHtml: { type: String, default: "", maxlength: 30_000 },
 
     media: {
       bannerUrl: { type: String, default: null },
@@ -134,6 +146,8 @@ const campaignSchema = new Schema<Campaign>(
 campaignSchema.index({ slug: 1 }, { unique: true });
 // Public home listing: published + active + visible, filtered by date window.
 campaignSchema.index({ status: 1, isActive: 1, "settings.showOnHome": 1, "schedule.endAt": 1 });
+// Updating a merchant updates all of its campaigns.
+campaignSchema.index({ merchantId: 1 });
 
 // Document-level invariant (path validators get a Query as `this` during updates,
 // so cross-field rules for updates are enforced in the admin service instead).

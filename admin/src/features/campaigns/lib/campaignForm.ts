@@ -26,9 +26,12 @@ export const campaignFormSchema = z
   .object({
     name: required("Campaign name", 80),
     merchantName: required("Merchant name", 60),
+    merchantCategory: z.string().trim().max(40, "Keep the category under 40 characters"),
     offerTitle: required("Offer title", 120),
     description: z.string().trim().max(600, "Description must be at most 600 characters"),
     rewardTitle: required("Reward title", 80),
+    prizeHeadline: z.string().trim().max(40, "Keep the headline under 40 characters"),
+    termsHtml: z.string().max(30_000, "Terms are too long"),
     numberOfWinners: cap("Number of winners", 100),
     rankingBasis: z.enum(["opens", "shares"]),
     startDate: z.string().min(1, "Start date is required"),
@@ -52,9 +55,12 @@ export type CampaignFormValues = z.infer<typeof campaignFormSchema>;
 export const emptyCampaignForm = (): CampaignFormValues => ({
   name: "",
   merchantName: "",
+  merchantCategory: "",
   offerTitle: "",
   description: "",
   rewardTitle: "",
+  prizeHeadline: "",
+  termsHtml: "",
   numberOfWinners: 1,
   rankingBasis: "opens",
   startDate: todayInput(),
@@ -73,9 +79,12 @@ export function campaignToForm(c: AdminCampaign): CampaignFormValues {
   return {
     name: c.name,
     merchantName: c.merchantName,
+    merchantCategory: c.merchantCategory ?? "",
     offerTitle: c.offerTitle,
     description: c.description,
     rewardTitle: c.reward.title,
+    prizeHeadline: c.reward.headline ?? "",
+    termsHtml: c.termsHtml ?? "",
     numberOfWinners: c.reward.numberOfWinners,
     rankingBasis: c.reward.rankingBasis,
     startDate: isoToStartInput(c.schedule.startAt),
@@ -90,6 +99,9 @@ export function campaignToForm(c: AdminCampaign): CampaignFormValues {
   };
 }
 
+/** Shown above the prize when the campaign has no headline of its own (same as the API). */
+export const DEFAULT_PRIZE_HEADLINE = "You could win an";
+
 export function autoValidityLabel(endDate: string): string {
   return endDate ? `Valid until ${inputToDayMonth(endDate)}` : "";
 }
@@ -98,10 +110,13 @@ export function formToInput(v: CampaignFormValues): CampaignInput {
   return {
     name: v.name,
     merchantName: v.merchantName,
+    merchantCategory: v.merchantCategory,
     offerTitle: v.offerTitle,
     description: v.description,
+    termsHtml: v.termsHtml,
     reward: {
       title: v.rewardTitle,
+      headline: v.prizeHeadline,
       numberOfWinners: v.numberOfWinners,
       rankingBasis: v.rankingBasis,
     },

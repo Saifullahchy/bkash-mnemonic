@@ -22,13 +22,19 @@ export interface PublicOfferDto {
   status: Extract<CampaignLifecycle, "live" | "ended">;
   reward: {
     title: string;
+    /** Line above the prize, e.g. "You could win an". */
+    headline: string;
     rank: number;
     bannerImageUrl: string | null;
     tileImageUrl: string | null;
   };
   /** Unique link opens across all participants (social proof). */
   totalOpens: number;
+  /** This campaign's own terms (sanitised HTML); null → show the site-wide terms. */
+  termsHtml: string | null;
 }
+
+export const DEFAULT_PRIZE_HEADLINE = "You could win an";
 
 export function toPublicOfferDto(
   campaign: CampaignRecord,
@@ -49,10 +55,12 @@ export function toPublicOfferDto(
     status,
     reward: {
       title: campaign.reward.title,
+      headline: campaign.reward.headline || DEFAULT_PRIZE_HEADLINE,
       rank: 1,
       bannerImageUrl: campaign.reward.bannerImageUrl ?? null,
       tileImageUrl: campaign.reward.tileImageUrl ?? campaign.reward.imageUrl ?? null,
     },
     totalOpens: campaign.stats.opens,
+    termsHtml: campaign.termsHtml || null,
   };
 }

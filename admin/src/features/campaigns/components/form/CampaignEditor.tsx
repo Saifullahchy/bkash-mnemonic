@@ -18,6 +18,7 @@ import {
   useUpdateCampaignMutation,
   useUploadCampaignMediaMutation,
 } from "../../api/campaignsApi";
+import { useListMerchantCategoriesQuery, useListMerchantsQuery } from "../../api/merchantsApi";
 import {
   campaignFormSchema,
   campaignToForm,
@@ -27,11 +28,17 @@ import {
   type CampaignFormValues,
 } from "../../lib/campaignForm";
 import { MEDIA_RULES } from "../../lib/imageCheck";
-import type { AdminCampaign, MediaKind } from "../../types";
+import { merchantNameKey, type AdminCampaign, type MediaKind } from "../../types";
 import { LivePreview } from "./LivePreview";
 import { MediaDropzone } from "./MediaDropzone";
 import { PublishingCard } from "./PublishingCard";
-import { BasicInfoSection, RewardSection, ScheduleSection, SharingSection } from "./sections";
+import {
+  BasicInfoSection,
+  CampaignTermsSection,
+  RewardSection,
+  ScheduleSection,
+  SharingSection,
+} from "./sections";
 
 type PendingMedia = Partial<Record<MediaKind, { file: File; previewUrl: string }>>;
 type SubmitIntent = "draft" | "publish" | "save";
@@ -60,6 +67,8 @@ export function CampaignEditor({ campaign }: { campaign?: AdminCampaign }) {
   const [updateCampaign] = useUpdateCampaignMutation();
   const [uploadMedia] = useUploadCampaignMediaMutation();
   const [publishCampaign] = usePublishCampaignMutation();
+  const { data: merchants = [] } = useListMerchantsQuery();
+  const { data: categories = [] } = useListMerchantCategoriesQuery();
 
   // Object URLs for queued images: revoked when replaced, and all of them on unmount.
   const previewUrls = useRef(new Set<string>());
@@ -80,6 +89,16 @@ export function CampaignEditor({ campaign }: { campaign?: AdminCampaign }) {
       return { ...current, [kind]: { file, previewUrl } };
     });
   };
+
+  // The logo shown is the chosen merchant's (a new merchant has none until one is uploaded).
+  const merchantKey = merchantNameKey(values.merchantName ?? "");
+  const savedMerchant = merchants.find((m) => merchantNameKey(m.name) === merchantKey);
+  const savedLogoUrl = savedMerchant
+    ? savedMerchant.logoUrl
+    : campaign && merchantNameKey(campaign.merchantName) === merchantKey
+      ? campaign.media.logoUrl
+      : null;
+  const logoUrl = pending.logo?.previewUrl ?? savedLogoUrl;
 
   const bannerUrl = pending.banner?.previewUrl ?? campaign?.media.bannerUrl ?? null;
   const rewardBannerUrl =
@@ -105,7 +124,7 @@ export function CampaignEditor({ campaign }: { campaign?: AdminCampaign }) {
         if (saved.error) return toast.error(getApiErrorMessage(saved.error));
         const id = saved.data.id;
 
-        for (const kind of ["banner", "reward-banner", "prize-tile"] as const) {
+        for (const kind of ["banner", "logo", "reward-banner", "prize-tile"] as const) {
           const media = pending[kind];
           if (!media) continue;
           const uploaded = await uploadMedia({ id, kind, file: media.file });
@@ -188,7 +207,16 @@ export function CampaignEditor({ campaign }: { campaign?: AdminCampaign }) {
           className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_348px]"
         >
           <div className="space-y-6">
-            <BasicInfoSection />
+            <BasicInfoSection
+              merchants={merchants}
+              categories={categories}
+              disabled={!canEdit}
+              logo={{
+                previewUrl: logoUrl,
+                pending: Boolean(pending.logo),
+                onSelect: (file) => selectMedia("logo", file),
+              }}
+            />
             <RewardSection />
             <ScheduleSection />
             <SectionCard
@@ -224,6 +252,7 @@ export function CampaignEditor({ campaign }: { campaign?: AdminCampaign }) {
                 />
               </div>
             </SectionCard>
+            <CampaignTermsSection resetKey={campaign?.id ?? "new"} disabled={!canEdit} />
             <SharingSection />
           </div>
 
@@ -234,8 +263,9 @@ export function CampaignEditor({ campaign }: { campaign?: AdminCampaign }) {
               description={values.description ?? ""}
               untilLabel={untilLabel}
               bannerUrl={bannerUrl}
-              logoUrl={campaign?.media.logoUrl ?? null}
+              logoUrl={logoUrl}
               rewardTitle={values.rewardTitle ?? ""}
+              prizeHeadline={values.prizeHeadline ?? ""}
               rewardBannerUrl={rewardBannerUrl}
               prizeTileUrl={shownTileUrl}
             />

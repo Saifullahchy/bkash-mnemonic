@@ -48,9 +48,12 @@ export interface AdminCampaignDto {
   slug: string;
   name: string;
   merchantName: string;
+  merchantId: string | null;
+  merchantCategory: string;
   offerTitle: string;
   description: string;
   reward: Campaign["reward"];
+  termsHtml: string;
   schedule: { startAt: string; endAt: string; validityLabel: string };
   media: Campaign["media"];
   settings: Campaign["settings"];
@@ -71,10 +74,13 @@ export function toAdminCampaignDto(c: CampaignRecord, now: Date): AdminCampaignD
     slug: c.slug,
     name: c.name,
     merchantName: c.merchantName,
+    merchantId: c.merchantId?.toString() ?? null,
+    merchantCategory: c.merchantCategory ?? "",
     offerTitle: c.offerTitle,
     description: c.description,
     reward: {
       title: c.reward.title,
+      headline: c.reward.headline ?? "",
       imageUrl: c.reward.imageUrl ?? null,
       bannerImageUrl: c.reward.bannerImageUrl ?? null,
       tileImageUrl: c.reward.tileImageUrl ?? null,
@@ -82,6 +88,7 @@ export function toAdminCampaignDto(c: CampaignRecord, now: Date): AdminCampaignD
       numberOfWinners: c.reward.numberOfWinners,
       rankingBasis: c.reward.rankingBasis,
     },
+    termsHtml: c.termsHtml ?? "",
     schedule: {
       startAt: c.schedule.startAt.toISOString(),
       endAt: c.schedule.endAt.toISOString(),

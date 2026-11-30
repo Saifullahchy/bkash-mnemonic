@@ -7,7 +7,12 @@ import type {
   MediaKind,
 } from "../types";
 
-const invalidateOne = (id: string) => [{ type: "Campaign" as const, id }, "CampaignList" as const];
+// Saving a campaign can create a merchant or change its category or logo.
+const invalidateOne = (id: string) => [
+  { type: "Campaign" as const, id },
+  "CampaignList" as const,
+  "MerchantList" as const,
+];
 
 export const campaignsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -37,7 +42,7 @@ export const campaignsApi = baseApi.injectEndpoints({
     }),
     createCampaign: build.mutation<AdminCampaign, CampaignInput>({
       query: (body) => ({ url: "/admin/campaigns", method: "POST", body }),
-      invalidatesTags: ["CampaignList"],
+      invalidatesTags: ["CampaignList", "MerchantList"],
     }),
     updateCampaign: build.mutation<AdminCampaign, { id: string; body: Partial<CampaignInput> }>({
       query: ({ id, body }) => ({ url: `/admin/campaigns/${id}`, method: "PATCH", body }),

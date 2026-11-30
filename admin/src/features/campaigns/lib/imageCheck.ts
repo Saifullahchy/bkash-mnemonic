@@ -23,6 +23,15 @@ export const MEDIA_RULES: Record<
     hint: "343 × 152 px · PNG, JPG or WebP",
     shape: "a wide image, like 686 × 304 px",
   },
+  logo: {
+    label: "Merchant logo",
+    minWidth: 50,
+    minHeight: 50,
+    aspect: [0.8, 1.25],
+    maxBytes: 1024 * 1024,
+    hint: "Square, 200 × 200 px · PNG, JPG or WebP",
+    shape: "a square logo, like 200 × 200 px",
+  },
   "reward-banner": {
     label: "Reward banner image",
     minWidth: 321,

@@ -11,8 +11,8 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
   return (
     <header>
       {minimal ? (
-        // Shared-link page (Figma "Top nav", 368:652): brand only, 12px top / 4px bottom.
-        <div className="box-content flex h-6 items-center pt-3 pr-[13px] pb-1 pl-[17px] md:mx-auto md:box-border md:h-auto md:max-w-(--page-width) md:px-6">
+        // Shared-link page (Figma "Top nav", 368:652): brand only, centred, 12px top / 4px bottom.
+        <div className="box-content flex h-6 items-center justify-center px-[15px] pt-3 pb-1 md:mx-auto md:box-border md:h-auto md:max-w-(--page-width) md:px-6">
           <Link href="/" className="text-xl leading-6 font-semibold text-[#242424] md:text-2xl">
             {BRAND.name}
           </Link>

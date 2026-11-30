@@ -27,6 +27,7 @@ import { AdminCampaignService } from "./modules/admin/campaigns/adminCampaign.se
 import { DashboardRepository } from "./modules/admin/dashboard/dashboard.repository.js";
 import { DashboardController } from "./modules/admin/dashboard/dashboard.routes.js";
 import { DashboardService } from "./modules/admin/dashboard/dashboard.service.js";
+import { AdminMerchantController } from "./modules/admin/merchants/adminMerchant.routes.js";
 import { LeaderboardRepository } from "./modules/admin/leaderboard/leaderboard.repository.js";
 import { LeaderboardController } from "./modules/admin/leaderboard/leaderboard.routes.js";
 import { LeaderboardService } from "./modules/admin/leaderboard/leaderboard.service.js";
@@ -43,6 +44,10 @@ import { CampaignService } from "./modules/campaign/campaign.service.js";
 import { ContentController } from "./modules/content/content.controller.js";
 import { ContentRepository } from "./modules/content/content.repository.js";
 import { ContentService } from "./modules/content/content.service.js";
+import { HomepageController } from "./modules/homepage/homepage.routes.js";
+import { HomepageService } from "./modules/homepage/homepage.service.js";
+import { MerchantRepository } from "./modules/merchant/merchant.repository.js";
+import { MerchantService } from "./modules/merchant/merchant.service.js";
 import { ParticipantRepository } from "./modules/participant/participant.repository.js";
 import { ShareLinkController } from "./modules/shareLink/shareLink.controller.js";
 import { ShareLinkRepository } from "./modules/shareLink/shareLink.repository.js";
@@ -102,6 +107,8 @@ export interface Container {
     adminAuth: AdminAuthController;
     adminCampaigns: AdminCampaignController;
     adminContent: AdminContentController;
+    adminMerchants: AdminMerchantController;
+    homepage: HomepageController;
     exports: ExportsController;
     dashboard: DashboardController;
     leaderboard: LeaderboardController;
@@ -156,6 +163,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
   const leaderboardRepository = new LeaderboardRepository();
   const participantsRepository = new ParticipantsRepository();
   const moderationRepository = new ModerationRepository();
+  const merchantRepository = new MerchantRepository();
 
   // Unique-open rules, cheapest first. The token is checked (and consumed) early
   // so a captured token can never be replayed, whatever happens later.
@@ -172,6 +180,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
 
   // Services
   const activityService = new ActivityService(clock);
+  const merchantService = new MerchantService(merchantRepository);
   const campaignService = new CampaignService(campaignRepository, clock);
   const statsService = new StatsService(participantRepository, clock);
   const contentService = new ContentService(contentRepository, activityService, clock);
@@ -194,6 +203,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     storage,
     clock,
     activityService,
+    merchantService,
   );
   const dashboardService = new DashboardService(
     dashboardRepository,
@@ -250,6 +260,8 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       adminAuth: new AdminAuthController(adminAuthService),
       adminCampaigns: new AdminCampaignController(adminCampaignService),
       adminContent: new AdminContentController(contentService),
+      adminMerchants: new AdminMerchantController(merchantService),
+      homepage: new HomepageController(new HomepageService(storage)),
       exports: new ExportsController(exportsService, reportService),
       dashboard: new DashboardController(dashboardService),
       leaderboard: new LeaderboardController(leaderboardService),

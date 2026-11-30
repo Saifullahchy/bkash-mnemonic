@@ -16,7 +16,7 @@ const STEPS = [
  * "Share Offers, Win Prizes" card (Figma node 79:1261). The pill intentionally
  * sits 9px over the card's bottom edge, as in the design.
  */
-export function HowItWorks({ peopleSharingToday }: { peopleSharingToday: number }) {
+export function HowItWorks({ peopleSharingToday }: { peopleSharingToday: number | null }) {
   return (
     <section
       aria-labelledby="how-it-works-title"
@@ -95,18 +95,22 @@ export function HowItWorks({ peopleSharingToday }: { peopleSharingToday: number 
         backdrop blur, a light rim and top highlight, and a pink glow below. Insets keep the
         32px Figma height.
       */}
-      <p
-        className="-mb-[10px] flex items-center gap-2 rounded-[50px] px-3 py-1.5 text-sm whitespace-nowrap shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45),inset_0_1px_1px_0_rgb(255_255_255/0.4),0_6px_14px_-4px_rgb(226_19_110/0.42)] backdrop-blur-xl backdrop-saturate-150"
-        style={{
-          background:
-            "linear-gradient(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.15)), rgb(255 255 255 / 0.37)",
-        }}
-      >
-        <span aria-hidden>🔥</span>
-        <span className="leading-5 font-medium text-white">
-          {formatCount(peopleSharingToday)} people sharing today
-        </span>
-      </p>
+      {peopleSharingToday === null ? (
+        <span aria-hidden className="h-4" />
+      ) : (
+        <p
+          className="-mb-[10px] flex items-center gap-2 rounded-[50px] px-3 py-1.5 text-sm whitespace-nowrap shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45),inset_0_1px_1px_0_rgb(255_255_255/0.4),0_6px_14px_-4px_rgb(226_19_110/0.42)] backdrop-blur-xl backdrop-saturate-150"
+          style={{
+            background:
+              "linear-gradient(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.15)), rgb(255 255 255 / 0.37)",
+          }}
+        >
+          <span aria-hidden>🔥</span>
+          <span className="leading-5 font-medium text-white">
+            {formatCount(peopleSharingToday)} people sharing today
+          </span>
+        </p>
+      )}
     </section>
   );
 }

@@ -16,6 +16,8 @@ export interface Offer {
   status: "live" | "ended";
   reward: {
     title: string;
+    /** Line above the prize on the shared-link page, e.g. "You could win an". */
+    headline: string;
     rank: number;
     /** Artwork for the whole reward banner; null → the built-in banner. */
     bannerImageUrl: string | null;
@@ -24,6 +26,8 @@ export interface Offer {
   };
   /** Unique opens across all participants (public social proof). */
   totalOpens: number;
+  /** This campaign's own terms (sanitised HTML); null → the site-wide terms. */
+  termsHtml: string | null;
 }
 
 export interface PublicStats {
@@ -37,4 +41,18 @@ export interface OfferActivity {
   opens: number;
   shares: number;
   link: { code: string; url: string } | null;
+}
+
+/** GET /v1/content/homepage: set on the admin "Homepage" page. */
+export interface HeroImage {
+  id: string;
+  url: string;
+  width: number;
+  height: number;
+}
+
+export interface HomepageSettings {
+  /** Replace the built-in "Share Offers, Win Prizes" card; 2+ slide. */
+  heroImages: HeroImage[];
+  showPeopleSharing: boolean;
 }

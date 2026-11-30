@@ -11,14 +11,17 @@ import { OfferSection } from "./OfferSection";
  * activity, links) is loaded client-side via RTK Query with the user's cookie.
  */
 export async function HomeContent() {
-  const { offers, stats, terms } = await getHomePageData();
+  const { offers, stats, terms, homepage } = await getHomePageData();
 
   return (
     <>
       {/* Figma: content is 351px wide on a 375px screen (12px sides); 40px below the hero card. */}
       <Container className="space-y-7 px-3 pt-6 pb-7 md:space-y-8 md:pt-8 md:pb-14">
         <div className="motion-safe:animate-fade-up pb-3">
-          <HomeHero peopleSharingToday={stats.peopleSharingToday} />
+          <HomeHero
+            heroImages={homepage.heroImages}
+            peopleSharingToday={homepage.showPeopleSharing ? stats.peopleSharingToday : null}
+          />
         </div>
         <OfferSection offers={offers} />
       </Container>

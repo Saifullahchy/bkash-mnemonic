@@ -153,7 +153,7 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
         <div className="flex justify-center pt-0.5 pb-3">
           <button
             type="button"
-            onClick={() => dispatch(modalOpened({ type: "terms" }))}
+            onClick={() => dispatch(modalOpened({ type: "terms", campaignId: offer.id }))}
             className="text-xs leading-[15px] font-medium text-[#73696e] underline hover:text-[#21171c]"
           >
             Terms &amp; Conditions

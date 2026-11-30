@@ -32,6 +32,7 @@ export function createV1Router(container: Container): Router {
   router.use("/auth", createAuthRouter(controllers.auth, middleware, config));
   router.use("/campaigns", createCampaignRouter(controllers.campaign));
   router.use("/stats", createStatsRouter(controllers.stats));
+  router.get("/content/homepage", controllers.homepage.getPublic);
   router.use("/content", createContentRouter(controllers.content));
   router.use(createShareLinkRouter(controllers.shareLink, middleware.auth, config));
   router.use(createTrackingRouter(controllers.tracking, middleware, config));
