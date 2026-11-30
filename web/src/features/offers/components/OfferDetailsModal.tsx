@@ -88,6 +88,7 @@ export function OfferDetailsModal({ titleId, offer, onClose }: OfferDetailsModal
                 dispatch(
                   modalOpened({
                     type: "terms",
+                    campaignId: offer.id,
                     returnTo: { type: "offerDetails", campaignId: offer.id },
                   }),
                 )

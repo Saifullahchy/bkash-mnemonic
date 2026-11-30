@@ -4,11 +4,14 @@ import type { FileStorage } from "../../../core/storage/fileStorage.js";
 import type { Clock } from "../../../core/utils/clock.js";
 import { randomBase62 } from "../../../core/utils/codeGenerator.js";
 import { validateImage, type ImageRules } from "../../../core/utils/imageValidation.js";
+import { richTextToPlain, sanitizeRichText } from "../../../core/security/htmlSanitizer.js";
 import { slugify } from "../../../core/utils/slug.js";
 import { validUntilLabel } from "../../../core/utils/time.js";
 import type { ActivityActor, ActivityService } from "../../activity/activity.service.js";
 import type { ActivityType } from "../../activity/activity.model.js";
 import type { Campaign, CampaignRecord } from "../../campaign/campaign.model.js";
+import type { MerchantRecord } from "../../merchant/merchant.model.js";
+import type { MerchantService } from "../../merchant/merchant.service.js";
 import {
   getPublishReadiness,
   toAdminCampaignDto,
@@ -97,6 +100,12 @@ function toDotPaths(value: Record<string, unknown>, prefix = ""): Record<string,
   return out;
 }
 
+/** Sanitised terms; an editor's empty paragraph counts as no terms (site-wide terms apply). */
+function cleanTerms(html: string | undefined): string {
+  const clean = sanitizeRichText(html ?? "");
+  return richTextToPlain(clean).trim() ? clean : "";
+}
+
 export interface CampaignListResult {
   items: AdminCampaignDto[];
   total: number;
@@ -111,6 +120,7 @@ export class AdminCampaignService {
     private readonly storage: FileStorage,
     private readonly clock: Clock,
     private readonly activity: ActivityService,
+    private readonly merchants: MerchantService,
   ) {}
 
   private log(
@@ -154,8 +164,15 @@ export class AdminCampaignService {
     actor: ActivityActor & { id: string },
   ): Promise<AdminCampaignDto> {
     const slug = await this.uniqueSlug(input.name);
+    const { merchantCategory, ...fields } = input;
+    const merchant = await this.merchants.resolve(input.merchantName, merchantCategory);
     const created = await this.campaigns.create({
-      ...input,
+      ...fields,
+      termsHtml: cleanTerms(input.termsHtml),
+      merchantId: merchant._id,
+      merchantName: merchant.name,
+      merchantCategory: merchant.category,
+      media: { logoUrl: merchant.logoUrl },
       slug,
       status: "draft",
       createdBy: actor.id,
@@ -180,7 +197,12 @@ export class AdminCampaignService {
       ]);
     }
 
-    const set = toDotPaths(input);
+    const { merchantCategory, termsHtml, ...fields } = input;
+    const set = toDotPaths(fields);
+    if (termsHtml !== undefined) set.termsHtml = cleanTerms(termsHtml);
+    if (input.merchantName !== undefined || merchantCategory !== undefined) {
+      Object.assign(set, await this.merchantFields(current, input.merchantName, merchantCategory));
+    }
     // Keep an auto-generated "Valid until …" label in sync when the end date moves.
     const labelWasAuto = current.schedule.validityLabel === validUntilLabel(current.schedule.endAt);
     if (input.schedule?.endAt && input.schedule.validityLabel === undefined && labelWasAuto) {
@@ -238,6 +260,8 @@ export class AdminCampaignService {
     await Promise.all(
       [...Object.values(MEDIA_FIELDS).map((field) => field.get(campaign)), campaign.reward.imageUrl]
         .filter((url): url is string => Boolean(url))
+        // The logo belongs to the merchant, which other campaigns may use.
+        .filter((url) => !campaign.merchantId || url !== campaign.media.logoUrl)
         .map((url) => this.removeFile(url)),
     );
   }
@@ -255,6 +279,19 @@ export class AdminCampaignService {
     const campaign = await this.require(id);
     const image = validateImage(file.buffer, rules);
 
+    // A campaign's logo is its merchant's logo: store it there and update all its campaigns.
+    const merchant =
+      kind === "logo" && campaign.merchantId
+        ? await this.merchants.findById(campaign.merchantId)
+        : null;
+    if (merchant) {
+      const key = `merchants/${merchant._id.toString()}/logo-${randomBase62(12)}.${image.type}`;
+      const url = await this.storage.save(key, file.buffer, image.contentType);
+      const previous = await this.merchants.setLogo(merchant, url);
+      if (previous && previous !== url) await this.removeFile(previous);
+      return this.get(id);
+    }
+
     const key = `campaigns/${id}/${kind}-${randomBase62(12)}.${image.type}`;
     const url = await this.storage.save(key, file.buffer, image.contentType);
     const field = MEDIA_FIELDS[kind];
@@ -263,6 +300,33 @@ export class AdminCampaignService {
     const result = await this.setFields(id, { [field.path]: url });
     if (previous) await this.removeFile(previous);
     return result;
+  }
+
+  /**
+   * Links the campaign to the merchant with this name (created if new) and copies its
+   * name, category and logo. A campaign saved before merchants existed hands its logo
+   * to a merchant that has none.
+   */
+  private async merchantFields(
+    current: CampaignRecord,
+    name: string | undefined,
+    category: string | undefined,
+  ): Promise<Record<string, unknown>> {
+    let merchant: MerchantRecord = await this.merchants.resolve(
+      name ?? current.merchantName,
+      category,
+    );
+    const ownLogo = current.media.logoUrl;
+    if (!merchant.logoUrl && ownLogo && !current.merchantId) {
+      await this.merchants.setLogo(merchant, ownLogo);
+      merchant = { ...merchant, logoUrl: ownLogo };
+    }
+    return {
+      merchantId: merchant._id,
+      merchantName: merchant.name,
+      merchantCategory: merchant.category,
+      "media.logoUrl": merchant.logoUrl,
+    };
   }
 
   /** The campaign is already saved: a leftover file must not turn that into an error. */

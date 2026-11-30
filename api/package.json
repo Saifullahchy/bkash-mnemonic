@@ -18,6 +18,7 @@
     "images:migrate": "tsx --env-file-if-exists=.env src/scripts/migrateImages.ts",
     "stats:rebuild": "tsx --env-file-if-exists=.env src/scripts/rebuildStats.ts",
     "db:indexes": "tsx --env-file-if-exists=.env src/scripts/syncIndexes.ts",
+    "merchants:backfill": "tsx --env-file-if-exists=.env src/scripts/backfillMerchants.ts",
     "seed:demo": "tsx --env-file-if-exists=.env src/scripts/seedDemoActivity.ts"
   },
   "type": "module",

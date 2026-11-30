@@ -1,11 +1,23 @@
 "use client";
 
 import { useMyActivity } from "../hooks/useMyActivity";
+import type { HeroImage } from "../types";
+import { HeroBanner } from "./HeroBanner";
 import { HowItWorks } from "./HowItWorks";
 import { SharingActivity } from "./SharingActivity";
 
-/** Guests see "how it works"; participants see their own progress instead. */
-export function HomeHero({ peopleSharingToday }: { peopleSharingToday: number }) {
+/**
+ * Guests see the banner images from the admin "Homepage" page, or the built-in
+ * "how it works" card when there are none; participants see their own progress instead.
+ */
+export function HomeHero({
+  heroImages,
+  peopleSharingToday,
+}: {
+  heroImages: HeroImage[];
+  /** Null when the admin turned the count off. */
+  peopleSharingToday: number | null;
+}) {
   const { activity, isLoading } = useMyActivity();
 
   if (isLoading) {
@@ -14,5 +26,7 @@ export function HomeHero({ peopleSharingToday }: { peopleSharingToday: number })
     );
   }
   if (activity && activity.length > 0) return <SharingActivity activity={activity} />;
+  if (heroImages.length > 0)
+    return <HeroBanner images={heroImages} peopleSharingToday={peopleSharingToday} />;
   return <HowItWorks peopleSharingToday={peopleSharingToday} />;
 }

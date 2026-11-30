@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- local object URLs / API-hosted uploads */
 import { Card } from "@/components/ui/Card";
 import { MaskIcon } from "@/components/ui/MaskIcon";
+import { DEFAULT_PRIZE_HEADLINE } from "../../lib/campaignForm";
 import { MerchantTile } from "../MerchantTile";
 
 interface LivePreviewProps {
@@ -11,6 +12,7 @@ interface LivePreviewProps {
   bannerUrl: string | null;
   logoUrl: string | null;
   rewardTitle: string;
+  prizeHeadline: string;
   rewardBannerUrl: string | null;
   prizeTileUrl: string | null;
 }
@@ -101,7 +103,7 @@ export function LivePreview(p: LivePreviewProps) {
       >
         <PrizeTile imageUrl={p.prizeTileUrl} />
         <p className="text-ink min-w-0 text-sm leading-5 font-bold">
-          You could win an
+          {p.prizeHeadline.trim() || DEFAULT_PRIZE_HEADLINE}
           <br />
           <span className="text-[#e2136e]">{p.rewardTitle || "Reward title"}</span>
         </p>
@@ -142,8 +144,20 @@ function RewardBanner({
   );
 }
 
-/** Same tile as the app's shared-link page: 72px orange square, 51px prize picture. */
+/** Same tile as the app's shared-link page: the prize picture fills it (with a glow in its colours), else the orange gift tile. */
 function PrizeTile({ imageUrl }: { imageUrl: string | null }) {
+  if (imageUrl)
+    return (
+      <span className="relative size-[72px] shrink-0">
+        {/* Glow in the picture's own colours: a blurred copy underneath. */}
+        <img
+          src={imageUrl}
+          alt=""
+          className="absolute top-2 left-1/2 size-[60px] -translate-x-1/2 rounded-[18px] object-cover opacity-60 blur-[8px]"
+        />
+        <img src={imageUrl} alt="" className="relative size-full rounded-[18px] object-cover" />
+      </span>
+    );
   return (
     <span
       className="grid size-[72px] shrink-0 place-items-center rounded-[18px] text-3xl"
@@ -151,7 +165,7 @@ function PrizeTile({ imageUrl }: { imageUrl: string | null }) {
         backgroundImage: "linear-gradient(135deg, #ffc794 7.14%, #f2804d 46.43%, #c74d2e 78.57%)",
       }}
     >
-      {imageUrl ? <img src={imageUrl} alt="" className="size-[51px] object-contain" /> : "🎁"}
+      🎁
     </span>
   );
 }

@@ -13,7 +13,10 @@ import { AdminModel } from "../modules/admin/admin.model.js";
 import { ExportLogModel } from "../modules/admin/exports/exportLog.model.js";
 import { ReportScheduleModel } from "../modules/admin/exports/reportSchedule.model.js";
 import { CampaignModel } from "../modules/campaign/campaign.model.js";
+import { CategoryModel } from "../modules/merchant/category.model.js";
 import { ContentModel } from "../modules/content/content.model.js";
+import { HomepageModel } from "../modules/homepage/homepage.model.js";
+import { MerchantModel } from "../modules/merchant/merchant.model.js";
 import { ParticipantModel } from "../modules/participant/participant.model.js";
 import { ShareEventModel } from "../modules/shareLink/shareEvent.model.js";
 import { ShareLinkModel } from "../modules/shareLink/shareLink.model.js";
@@ -26,7 +29,10 @@ const MODELS: Model<never>[] = [
   ExportLogModel,
   ReportScheduleModel,
   CampaignModel,
+  CategoryModel,
   ContentModel,
+  HomepageModel,
+  MerchantModel,
   ParticipantModel,
   ShareEventModel,
   ShareLinkModel,

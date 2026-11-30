@@ -38,9 +38,15 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
         }}
       >
         {/* Ticket head */}
-        <p className="flex items-center gap-2.5 px-1 pt-1.5 text-[13px] leading-[normal] font-bold text-[#21181c]">
-          {svg("/images/shared/avatar.svg", 28, "shrink-0")}
-          Your friend shared this offer with you
+        {/* min-h keeps the 28px row the avatar used to set. */}
+        <p className="flex min-h-7 flex-wrap items-center justify-center gap-x-1 px-1 pt-1.5 text-center text-[13px] leading-[normal] font-bold text-[#21181c]">
+          Your friend shared this offer with you on
+          <a
+            href="https://offer-finder.com/"
+            className="text-[#e2136e] underline underline-offset-2 hover:text-[#b70d57]"
+          >
+            offer-finder.com
+          </a>
         </p>
 
         {/* Section 1 — Offer */}
@@ -109,7 +115,7 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
               <PrizeTile imageUrl={offer.reward.tileImageUrl} />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className="text-lg leading-6 font-bold text-[#21181c]">
-                  You could win an
+                  {offer.reward.headline}
                   <br />
                   <span className="text-[#e2136e]">{offer.reward.title}</span>
                 </p>
@@ -155,8 +161,30 @@ function DashedLine() {
   );
 }
 
-/** Figma "Prize image wrap": 72px orange tile, two stars, the prize picture centred. */
+/**
+ * Figma "Prize image wrap" (72px). An uploaded prize picture fills the whole tile and
+ * casts a glow in its own colours (a blurred copy of it underneath, like the design's
+ * tinted shadow); without one, the built-in orange tile with a gift and sparkles is shown.
+ */
 function PrizeTile({ imageUrl }: { imageUrl: string | null }) {
+  if (imageUrl) {
+    return (
+      <div className="relative size-[72px] shrink-0">
+        <Image
+          src={imageUrl}
+          alt=""
+          aria-hidden
+          width={72}
+          height={72}
+          unoptimized
+          className="absolute top-2 left-1/2 size-[60px] -translate-x-1/2 rounded-[18px] object-cover opacity-60 blur-[8px]"
+        />
+        <div className="relative size-full overflow-hidden rounded-[18px]">
+          <Image src={imageUrl} alt="" fill sizes="72px" unoptimized className="object-cover" />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="relative size-[72px] shrink-0">
       <div
@@ -165,15 +193,9 @@ function PrizeTile({ imageUrl }: { imageUrl: string | null }) {
           backgroundImage: "linear-gradient(135deg, #ffc794 7.14%, #f2804d 46.43%, #c74d2e 78.57%)",
         }}
       />
-      {imageUrl ? (
-        <div className="absolute top-[10.5px] left-[10.5px] size-[51px]">
-          <Image src={imageUrl} alt="" fill sizes="51px" unoptimized className="object-contain" />
-        </div>
-      ) : (
-        <span aria-hidden className="absolute inset-0 grid place-items-center text-3xl">
-          🎁
-        </span>
-      )}
+      <span aria-hidden className="absolute inset-0 grid place-items-center text-3xl">
+        🎁
+      </span>
       {svg("/images/shared/star-19.svg", 19.44, "absolute top-[-7.2px] left-[56.16px]")}
       {svg("/images/shared/star-10b.svg", 10.08, "absolute top-[7.2px] left-[7.2px]")}
     </div>

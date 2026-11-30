@@ -8,8 +8,11 @@ type BaseModal =
 
 export type ModalState =
   | BaseModal
-  /** `returnTo` reopens the previous modal (e.g. login) when terms are closed. */
-  | { type: "terms"; returnTo?: BaseModal };
+  /**
+   * `campaignId` shows that campaign's own terms (site-wide terms if it has none);
+   * `returnTo` reopens the previous modal (e.g. login) when terms are closed.
+   */
+  | { type: "terms"; campaignId?: string; returnTo?: BaseModal };
 
 interface UiState {
   modal: ModalState | null;

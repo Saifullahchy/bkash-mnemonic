@@ -21,6 +21,9 @@ fi
 echo "==> Creating missing database indexes"
 docker compose run --rm --no-deps api node dist/scripts/syncIndexes.js
 
+echo "==> Saving merchants of older campaigns (does nothing once done)"
+docker compose run --rm --no-deps api node dist/scripts/backfillMerchants.js
+
 echo "==> Starting"
 docker compose up -d --no-build --remove-orphans
 docker image prune -f >/dev/null

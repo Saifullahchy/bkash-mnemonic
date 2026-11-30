@@ -10,6 +10,7 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 
 const rewardFields = {
   title: text(80),
+  headline: z.string().trim().max(40),
   winnerSelection: z.enum(WINNER_SELECTION),
   numberOfWinners: z.number().int().min(1).max(100),
   rankingBasis: z.enum(RANKING_BASIS),
@@ -33,6 +34,9 @@ const settingsFields = {
   countLinkOpens: z.boolean(),
 };
 
+/** Rich text from the editor; sanitised by the service before it is stored. */
+const termsHtml = z.string().max(30_000, "Terms are too long");
+
 const startBeforeEnd = (s: { startAt?: Date; endAt?: Date }) =>
   !s.startAt || !s.endAt || s.endAt > s.startAt;
 
@@ -41,9 +45,12 @@ export const createCampaignSchema = {
     .object({
       name: text(80),
       merchantName: text(60),
+      merchantCategory: z.string().trim().max(40).optional(),
       offerTitle: text(120),
       description: z.string().trim().max(600).optional(),
+      termsHtml: termsHtml.optional(),
       reward: z.object(rewardFields).partial({
+        headline: true,
         winnerSelection: true,
         numberOfWinners: true,
         rankingBasis: true,
@@ -67,8 +74,10 @@ export const updateCampaignSchema = {
     .object({
       name: text(80),
       merchantName: text(60),
+      merchantCategory: z.string().trim().max(40),
       offerTitle: text(120),
       description: z.string().trim().max(600),
+      termsHtml,
       reward: z.object(rewardFields).partial().strict(),
       schedule: z
         .object(scheduleFields)

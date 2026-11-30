@@ -5,6 +5,8 @@ import { createAdminCampaignRouter } from "../modules/admin/campaigns/adminCampa
 import { createAdminContentRouter } from "../modules/admin/content/adminContent.routes.js";
 import { createExportsRouter } from "../modules/admin/exports/exports.routes.js";
 import { createDashboardRouter } from "../modules/admin/dashboard/dashboard.routes.js";
+import { createAdminHomepageRouter } from "../modules/homepage/homepage.routes.js";
+import { createAdminMerchantRouter } from "../modules/admin/merchants/adminMerchant.routes.js";
 import { createLeaderboardRouter } from "../modules/admin/leaderboard/leaderboard.routes.js";
 import { createParticipantsRouter } from "../modules/admin/participants/participants.routes.js";
 
@@ -23,6 +25,8 @@ export function createAdminRouter({ controllers, middleware, config }: Container
     "/campaigns",
     createAdminCampaignRouter(controllers.adminCampaigns, middleware.adminAuth),
   );
+  router.use("/homepage", createAdminHomepageRouter(controllers.homepage, middleware.adminAuth));
+  router.use("/merchants", createAdminMerchantRouter(controllers.adminMerchants));
   router.use("/content", createAdminContentRouter(controllers.adminContent, middleware.adminAuth));
   router.use("/exports", createExportsRouter(controllers.exports, middleware.adminAuth, config));
   router.use(createParticipantsRouter(controllers.participants, middleware.adminAuth));

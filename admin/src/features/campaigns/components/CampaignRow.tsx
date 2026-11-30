@@ -88,7 +88,7 @@ export function CampaignRow({
         </div>
       </td>
       <td className="px-5">
-        <StatusBadge lifecycle={c.lifecycle} />
+        <StatusBadge lifecycle={c.lifecycle} isActive={c.isActive} />
       </td>
       <td className="text-muted px-5 text-[13px] font-medium whitespace-nowrap">
         {formatDuration(c.schedule.startAt, c.schedule.endAt)}

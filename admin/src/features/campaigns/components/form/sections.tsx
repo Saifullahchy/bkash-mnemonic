@@ -9,19 +9,52 @@ import { MaskIcon } from "@/components/ui/MaskIcon";
 import { Toggle } from "@/components/ui/Toggle";
 import { cn } from "@/lib/cn";
 import { env } from "@/lib/env";
-import { autoValidityLabel, type CampaignFormValues } from "../../lib/campaignForm";
+import { RichTextEditor } from "@/features/terms/components/RichTextEditor";
+import {
+  autoValidityLabel,
+  DEFAULT_PRIZE_HEADLINE,
+  type CampaignFormValues,
+} from "../../lib/campaignForm";
+import { merchantNameKey, type Merchant } from "../../types";
+import { LogoUpload } from "./LogoUpload";
+import { SavedPicker } from "./SavedPicker";
 
 const useForm = () => useFormContext<CampaignFormValues>();
 
 /** Figma field rows: 16px between columns, 20px between rows. */
 const fieldGrid = "grid gap-x-4 gap-y-5";
 
-export function BasicInfoSection() {
+export interface MerchantLogo {
+  previewUrl: string | null;
+  pending: boolean;
+  onSelect: (file: File) => void;
+}
+
+export function BasicInfoSection({
+  merchants,
+  categories,
+  logo,
+  disabled,
+}: {
+  merchants: Merchant[];
+  categories: string[];
+  logo: MerchantLogo;
+  disabled?: boolean;
+}) {
   const {
     register,
+    control,
+    setValue,
     formState: { errors },
   } = useForm();
   const id = useId();
+  const merchantName = useWatch({ control, name: "merchantName" }) ?? "";
+  const saved = merchants.find((m) => merchantNameKey(m.name) === merchantNameKey(merchantName));
+  const sharedNote = saved ? `Shared by every ${saved.name} campaign.` : undefined;
+
+  const applyMerchant = (m: Merchant) =>
+    setValue("merchantCategory", m.category, { shouldDirty: true, shouldValidate: true });
+
   return (
     <SectionCard title="Basic information" description="Shown on the offer card in the mobile app.">
       <div className={cn(fieldGrid, "sm:grid-cols-2")}>
@@ -38,12 +71,77 @@ export function BasicInfoSection() {
           required
           htmlFor={`${id}-merchant`}
           error={errors.merchantName?.message}
+          hint={
+            merchantName.trim() && !saved
+              ? "New merchant: saved for reuse with this campaign."
+              : "Pick a saved merchant or type a new one."
+          }
         >
-          <Input
-            id={`${id}-merchant`}
-            placeholder="Foodi"
-            aria-invalid={Boolean(errors.merchantName)}
-            {...register("merchantName")}
+          <Controller
+            control={control}
+            name="merchantName"
+            render={({ field }) => (
+              <SavedPicker
+                ref={field.ref}
+                id={`${id}-merchant`}
+                value={field.value}
+                options={merchants.map((m) => ({ ...m, detail: m.category }))}
+                noun="merchant"
+                placeholder="Search or add a merchant"
+                withTile
+                invalid={Boolean(errors.merchantName)}
+                disabled={disabled}
+                onBlur={field.onBlur}
+                onChange={(name) => {
+                  field.onChange(name);
+                  const match = merchants.find(
+                    (m) => merchantNameKey(m.name) === merchantNameKey(name),
+                  );
+                  if (match) applyMerchant(match);
+                }}
+                onPick={(option) => {
+                  field.onChange(option.name);
+                  const m = merchants.find((x) => x.id === option.id);
+                  if (m) applyMerchant(m);
+                }}
+              />
+            )}
+          />
+        </Field>
+        <Field
+          label="Category"
+          htmlFor={`${id}-category`}
+          error={errors.merchantCategory?.message}
+          hint={sharedNote ?? "Pick a saved category or type a new one."}
+        >
+          <Controller
+            control={control}
+            name="merchantCategory"
+            render={({ field }) => (
+              <SavedPicker
+                ref={field.ref}
+                id={`${id}-category`}
+                value={field.value}
+                options={categories.map((c) => ({ id: c, name: c }))}
+                noun="category"
+                placeholder="Search or add a category"
+                invalid={Boolean(errors.merchantCategory)}
+                disabled={disabled}
+                onBlur={field.onBlur}
+                onChange={field.onChange}
+                onPick={(option) => field.onChange(option.name)}
+              />
+            )}
+          />
+        </Field>
+        <Field label="Merchant logo" htmlFor={`${id}-logo`}>
+          <LogoUpload
+            id={`${id}-logo`}
+            merchantName={merchantName}
+            previewUrl={logo.previewUrl}
+            pending={logo.pending}
+            disabled={disabled}
+            onSelect={logo.onSelect}
           />
         </Field>
         <Field
@@ -100,6 +198,19 @@ export function RewardSection() {
             placeholder="Win an iPhone 17 Pro"
             aria-invalid={Boolean(errors.rewardTitle)}
             {...register("rewardTitle")}
+          />
+        </Field>
+        <Field
+          label="Prize headline"
+          htmlFor={`${id}-headline`}
+          hint="Shown above the reward title on the shared-link page."
+          error={errors.prizeHeadline?.message}
+        >
+          <Input
+            id={`${id}-headline`}
+            placeholder={DEFAULT_PRIZE_HEADLINE}
+            aria-invalid={Boolean(errors.prizeHeadline)}
+            {...register("prizeHeadline")}
           />
         </Field>
         <Field label="Winner selection" htmlFor={`${id}-selection`}>
@@ -269,6 +380,48 @@ export function SharingSection() {
           />
         </Field>
       </div>
+    </SectionCard>
+  );
+}
+
+/**
+ * This campaign's own Terms & Conditions, shown from its offer card, details popup and
+ * login. Left empty, the site-wide terms (Terms & Conditions page) are shown instead.
+ */
+export function CampaignTermsSection({
+  resetKey,
+  disabled,
+}: {
+  /** Changes when a different campaign is loaded, to reset the editor. */
+  resetKey: string;
+  disabled?: boolean;
+}) {
+  const { control } = useForm();
+  return (
+    <SectionCard
+      title="Terms & conditions"
+      description="Only for this campaign. Leave empty to show the site-wide terms."
+    >
+      <Controller
+        control={control}
+        name="termsHtml"
+        render={({ field, fieldState }) => (
+          <div className="flex flex-col gap-2">
+            <RichTextEditor
+              label="Campaign terms and conditions"
+              resetKey={resetKey}
+              value={field.value}
+              disabled={disabled}
+              onChange={(html, stats) => field.onChange(stats.characters ? html : "")}
+            />
+            {fieldState.error?.message && (
+              <p role="alert" className="text-xs text-red-600">
+                {fieldState.error.message}
+              </p>
+            )}
+          </div>
+        )}
+      />
     </SectionCard>
   );
 }

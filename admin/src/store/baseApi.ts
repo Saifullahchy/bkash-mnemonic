@@ -45,6 +45,8 @@ export const baseApi = createApi({
     "Admin",
     "Campaign",
     "CampaignList",
+    "MerchantList",
+    "Homepage",
     "Leaderboard",
     "Participant",
     "ParticipantList",

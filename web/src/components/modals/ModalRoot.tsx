@@ -18,6 +18,17 @@ interface ModalRootProps {
   terms: Terms | null;
 }
 
+/** A campaign's own terms, shown in the same popup as the site-wide ones. */
+function campaignTerms(offer: Offer, siteTerms: Terms | null): Terms {
+  return {
+    title: siteTerms?.title ?? "Terms & Conditions",
+    summary: "",
+    html: offer.termsHtml ?? "",
+    version: 0,
+    updatedAt: offer.startAt,
+  };
+}
+
 /**
  * Renders whichever modal is active in the UI slice. Centralising this keeps
  * feature components free of modal plumbing and guarantees one modal at a time.
@@ -44,9 +55,17 @@ export function ModalRoot({ offers, terms }: ModalRootProps) {
       if (offer) content = <OfferDetailsModal titleId={TITLE_ID} offer={offer} onClose={close} />;
       break;
     }
-    case "terms":
-      content = <TermsModal titleId={TITLE_ID} terms={terms} onClose={close} />;
+    case "terms": {
+      const offer = modal.campaignId ? findOffer(modal.campaignId) : undefined;
+      content = (
+        <TermsModal
+          titleId={TITLE_ID}
+          terms={offer?.termsHtml ? campaignTerms(offer, terms) : terms}
+          onClose={close}
+        />
+      );
       break;
+    }
   }
 
   return (
