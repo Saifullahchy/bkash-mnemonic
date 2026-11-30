@@ -21,3 +21,8 @@
 {$API_DOMAIN} {
 	import proxy api:4000
 }
+
+# Other projects on this server add their own domains by dropping a <name>.caddy file into
+# deploy/oracle/sites/ (mounted at /etc/caddy/sites) and running: docker compose restart caddy
+# Those files aren't part of this repo (see .gitignore).
+import /etc/caddy/sites/*.caddy
