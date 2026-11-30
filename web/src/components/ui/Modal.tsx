@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { openDialog } from "@/lib/dialog";
 
 interface ModalProps {
   open: boolean;
@@ -23,7 +24,7 @@ export function Modal({ open, onClose, labelledBy, children, className }: ModalP
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) openDialog(dialog);
     if (!open && dialog.open) dialog.close();
   }, [open]);
 

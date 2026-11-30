@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Button } from "./Button";
+import { openDialog } from "@/lib/dialog";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -21,7 +22,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (props.open && !dialog.open) dialog.showModal();
+    if (props.open && !dialog.open) openDialog(dialog);
     if (!props.open && dialog.open) dialog.close();
   }, [props.open]);
 

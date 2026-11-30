@@ -10,6 +10,7 @@ import { endInputToIso, startInputToIso, todayInput } from "@/lib/dates";
 import { formatCount } from "@/lib/formatters";
 import { useGetExportSummaryQuery, type ExportSummary, type ExportType } from "../api/exportsApi";
 import { useDownload } from "../useDownload";
+import { openDialog } from "@/lib/dialog";
 
 const icon = (name: string, size: number, className?: string) => (
   <MaskIcon src={`/images/icons/${name}.svg`} size={size} className={className} />
@@ -88,7 +89,7 @@ export function CustomExportDialog({ open, onClose }: { open: boolean; onClose: 
 
   useEffect(() => {
     const dialog = ref.current;
-    if (open && dialog && !dialog.open) dialog.showModal();
+    if (open && dialog && !dialog.open) openDialog(dialog);
     if (!open && dialog?.open) dialog.close();
   }, [open]);
 

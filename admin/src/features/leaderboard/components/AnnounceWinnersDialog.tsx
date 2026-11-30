@@ -8,6 +8,7 @@ import { getApiErrorCode, getApiErrorDetails, getApiErrorMessage } from "@/lib/a
 import { formatCount, formatPhone } from "@/lib/formatters";
 import { useAnnounceWinnersMutation } from "../api/leaderboardApi";
 import type { LeaderboardCampaign, LeaderboardRow } from "../types";
+import { openDialog } from "@/lib/dialog";
 
 interface Props {
   open: boolean;
@@ -29,7 +30,7 @@ export function AnnounceWinnersDialog({ open, campaign, winners, onClose }: Prop
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) openDialog(dialog);
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
