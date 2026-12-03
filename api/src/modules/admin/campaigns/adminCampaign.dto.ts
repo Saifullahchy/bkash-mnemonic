@@ -54,6 +54,7 @@ export interface AdminCampaignDto {
   description: string;
   reward: Campaign["reward"];
   termsHtml: string;
+  offerFinderUrl: string;
   schedule: { startAt: string; endAt: string; validityLabel: string };
   media: Campaign["media"];
   settings: Campaign["settings"];
@@ -89,6 +90,7 @@ export function toAdminCampaignDto(c: CampaignRecord, now: Date): AdminCampaignD
       rankingBasis: c.reward.rankingBasis,
     },
     termsHtml: c.termsHtml ?? "",
+    offerFinderUrl: c.offerFinderUrl ?? "",
     schedule: {
       startAt: c.schedule.startAt.toISOString(),
       endAt: c.schedule.endAt.toISOString(),

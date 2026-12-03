@@ -37,6 +37,8 @@ export interface AdminCampaign {
   schedule: { startAt: string; endAt: string; validityLabel: string };
   /** This campaign's terms (rich text); empty → the site-wide terms. */
   termsHtml: string;
+  /** "Know more on offer finder" link on the shared-link page; empty → hidden. */
+  offerFinderUrl: string;
   media: { bannerUrl: string | null; logoUrl: string | null };
   settings: {
     requirePhone: boolean;
@@ -98,6 +100,7 @@ export interface CampaignInput {
     rankingBasis: RankingBasis;
   };
   termsHtml: string;
+  offerFinderUrl: string;
   schedule: { startAt: string; endAt: string; validityLabel: string };
   settings: {
     requirePhone: boolean;

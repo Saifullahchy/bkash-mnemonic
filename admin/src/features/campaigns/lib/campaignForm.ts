@@ -29,6 +29,14 @@ export const campaignFormSchema = z
     merchantCategory: z.string().trim().max(40, "Keep the category under 40 characters"),
     offerTitle: required("Offer title", 120),
     description: z.string().trim().max(600, "Description must be at most 600 characters"),
+    offerFinderUrl: z
+      .string()
+      .trim()
+      .max(500, "Link is too long")
+      .refine(
+        (v) => v === "" || (/^https?:\/\//i.test(v) && URL.canParse(v)),
+        "Enter a full link starting with https://",
+      ),
     rewardTitle: required("Reward title", 80),
     prizeHeadline: z.string().trim().max(40, "Keep the headline under 40 characters"),
     termsHtml: z.string().max(30_000, "Terms are too long"),
@@ -58,6 +66,7 @@ export const emptyCampaignForm = (): CampaignFormValues => ({
   merchantCategory: "",
   offerTitle: "",
   description: "",
+  offerFinderUrl: "",
   rewardTitle: "",
   prizeHeadline: "",
   termsHtml: "",
@@ -82,6 +91,7 @@ export function campaignToForm(c: AdminCampaign): CampaignFormValues {
     merchantCategory: c.merchantCategory ?? "",
     offerTitle: c.offerTitle,
     description: c.description,
+    offerFinderUrl: c.offerFinderUrl ?? "",
     rewardTitle: c.reward.title,
     prizeHeadline: c.reward.headline ?? "",
     termsHtml: c.termsHtml ?? "",
@@ -113,6 +123,7 @@ export function formToInput(v: CampaignFormValues): CampaignInput {
     merchantCategory: v.merchantCategory,
     offerTitle: v.offerTitle,
     description: v.description,
+    offerFinderUrl: v.offerFinderUrl,
     termsHtml: v.termsHtml,
     reward: {
       title: v.rewardTitle,

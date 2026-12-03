@@ -65,6 +65,7 @@ describe("GET /v1/campaigns", () => {
       },
       totalOpens: 78540,
       termsHtml: null,
+      offerFinderUrl: null,
     });
     expect(res.headers["cache-control"]).toContain("public");
   });

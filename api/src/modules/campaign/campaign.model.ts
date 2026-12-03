@@ -30,6 +30,8 @@ export interface Campaign {
   schedule: { startAt: Date; endAt: Date; validityLabel: string };
   /** This campaign's terms (sanitised rich text); empty → the site-wide terms. */
   termsHtml: string;
+  /** This offer's page on offer finder ("Know more" on the shared link); empty → no link. */
+  offerFinderUrl: string;
   media: { bannerUrl: string | null; logoUrl: string | null };
   settings: {
     requirePhone: boolean;
@@ -93,6 +95,7 @@ const campaignSchema = new Schema<Campaign>(
     },
 
     termsHtml: { type: String, default: "", maxlength: 30_000 },
+    offerFinderUrl: { type: String, default: "", trim: true, maxlength: 500 },
 
     media: {
       bannerUrl: { type: String, default: null },

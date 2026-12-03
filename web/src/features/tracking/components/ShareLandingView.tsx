@@ -40,13 +40,7 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
         {/* Ticket head */}
         {/* min-h keeps the 28px row the avatar used to set. */}
         <p className="flex min-h-7 flex-wrap items-center justify-center gap-x-1 px-1 pt-1.5 text-center text-[13px] leading-[normal] font-bold text-[#21181c]">
-          Your friend shared this offer with you on
-          <a
-            href="https://offer-finder.com/"
-            className="text-[#e2136e] underline underline-offset-2 hover:text-[#b70d57]"
-          >
-            offer-finder.com
-          </a>
+          Your friend shared this offer with you
         </p>
 
         {/* Section 1 — Offer */}
@@ -85,12 +79,17 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
                 )}
               </div>
             </div>
-            <Link
-              href="/"
-              className="text-center text-xs leading-[normal] font-medium text-[#b70d57] underline hover:text-[#e2136e]"
-            >
-              Know more on offer finder
-            </Link>
+            {/* The campaign's own offer finder page, set in the admin campaign form. */}
+            {offer.offerFinderUrl && (
+              <a
+                href={offer.offerFinderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-center text-xs leading-[normal] font-medium text-[#b70d57] underline hover:text-[#e2136e]"
+              >
+                Know more on offer finder
+              </a>
+            )}
           </div>
         </section>
 

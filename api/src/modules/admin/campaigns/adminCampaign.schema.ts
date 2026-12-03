@@ -37,6 +37,16 @@ const settingsFields = {
 /** Rich text from the editor; sanitised by the service before it is stored. */
 const termsHtml = z.string().max(30_000, "Terms are too long");
 
+/** Full http(s) link to the offer's page on offer finder; "" clears it. */
+const offerFinderUrl = z
+  .string()
+  .trim()
+  .max(500, "Link is too long")
+  .refine(
+    (v) => v === "" || (/^https?:\/\//i.test(v) && URL.canParse(v)),
+    "Enter a full link starting with https://",
+  );
+
 const startBeforeEnd = (s: { startAt?: Date; endAt?: Date }) =>
   !s.startAt || !s.endAt || s.endAt > s.startAt;
 
@@ -49,6 +59,7 @@ export const createCampaignSchema = {
       offerTitle: text(120),
       description: z.string().trim().max(600).optional(),
       termsHtml: termsHtml.optional(),
+      offerFinderUrl: offerFinderUrl.optional(),
       reward: z.object(rewardFields).partial({
         headline: true,
         winnerSelection: true,
@@ -78,6 +89,7 @@ export const updateCampaignSchema = {
       offerTitle: text(120),
       description: z.string().trim().max(600),
       termsHtml,
+      offerFinderUrl,
       reward: z.object(rewardFields).partial().strict(),
       schedule: z
         .object(scheduleFields)
