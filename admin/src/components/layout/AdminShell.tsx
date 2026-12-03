@@ -47,9 +47,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
           Figma "Body": 32px padding; content is 1112px wide (1440 frame − 264 sidebar
           − 2×32). Wider screens keep that width, centred, on every page.
         */}
+        {/*
+          `relative` makes this scroller the containing block for absolutely positioned
+          descendants (e.g. Tailwind's `sr-only` inputs and labels). Without it they are
+          positioned against the page, stretch it past the viewport and let the whole
+          window scroll the shell off screen.
+        */}
         <main
           ref={mainRef}
-          className="scrollbar-pink min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto overscroll-contain p-8"
+          className="scrollbar-pink relative min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto overscroll-contain p-8"
         >
           <div className="mx-auto w-full max-w-[1112px]">{children}</div>
         </main>
