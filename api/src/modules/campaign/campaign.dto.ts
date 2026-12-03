@@ -32,6 +32,8 @@ export interface PublicOfferDto {
   totalOpens: number;
   /** This campaign's own terms (sanitised HTML); null → show the site-wide terms. */
   termsHtml: string | null;
+  /** "Know more on offer finder" link on the shared-link page; null → hidden. */
+  offerFinderUrl: string | null;
 }
 
 export const DEFAULT_PRIZE_HEADLINE = "You could win an";
@@ -62,5 +64,6 @@ export function toPublicOfferDto(
     },
     totalOpens: campaign.stats.opens,
     termsHtml: campaign.termsHtml || null,
+    offerFinderUrl: campaign.offerFinderUrl || null,
   };
 }

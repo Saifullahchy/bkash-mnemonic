@@ -172,6 +172,22 @@ export function BasicInfoSection({
             {...register("description")}
           />
         </Field>
+        <Field
+          label="Offer finder link"
+          htmlFor={`${id}-offer-finder`}
+          hint={`Opened by "Know more on offer finder" on the shared link. Leave empty to hide it.`}
+          error={errors.offerFinderUrl?.message}
+          className="sm:col-span-2"
+        >
+          <Input
+            id={`${id}-offer-finder`}
+            type="url"
+            inputMode="url"
+            placeholder="https://offer-finder.com/…"
+            aria-invalid={Boolean(errors.offerFinderUrl)}
+            {...register("offerFinderUrl")}
+          />
+        </Field>
       </div>
     </SectionCard>
   );
