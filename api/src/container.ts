@@ -8,6 +8,7 @@ import { AUDIENCES, SessionTokens } from "./core/security/sessionTokens.js";
 import type { FileStorage } from "./core/storage/fileStorage.js";
 import { createStorage } from "./core/storage/createStorage.js";
 import { OutboxMailer, SmtpMailer, type Mailer } from "./core/mail/mailer.js";
+import { BulkSmsBdSender, LogSmsSender, type SmsSender } from "./core/sms/smsSender.js";
 import { systemClock, type Clock } from "./core/utils/clock.js";
 import type { RequestHandler } from "express";
 import { createAdminAuthMiddleware, type AdminAuthMiddleware } from "./middlewares/adminAuth.js";
@@ -48,6 +49,8 @@ import { HomepageController } from "./modules/homepage/homepage.routes.js";
 import { HomepageService } from "./modules/homepage/homepage.service.js";
 import { MerchantRepository } from "./modules/merchant/merchant.repository.js";
 import { MerchantService } from "./modules/merchant/merchant.service.js";
+import { AdminOtpController } from "./modules/otp/adminOtp.routes.js";
+import { OtpService } from "./modules/otp/otp.service.js";
 import { ParticipantRepository } from "./modules/participant/participant.repository.js";
 import { ShareLinkController } from "./modules/shareLink/shareLink.controller.js";
 import { ShareLinkRepository } from "./modules/shareLink/shareLink.repository.js";
@@ -81,6 +84,10 @@ export interface ContainerOverrides {
   storage?: FileStorage;
   /** Replace the mailer (tests capture sent emails). */
   mailer?: Mailer;
+  /** Replace the SMS sender (tests capture sent codes). */
+  smsSender?: SmsSender;
+  /** Force login by SMS code on/off (tests); defaults to OTP_ENABLED. */
+  otpEnabled?: boolean;
   /** Rate-limit store; defaults to Redis when connected (REDIS_URL), else in-memory. */
   rateLimitStore?: RateLimitStoreFactory;
 }
@@ -108,6 +115,7 @@ export interface Container {
     adminCampaigns: AdminCampaignController;
     adminContent: AdminContentController;
     adminMerchants: AdminMerchantController;
+    adminOtp: AdminOtpController;
     homepage: HomepageController;
     exports: ExportsController;
     dashboard: DashboardController;
@@ -151,6 +159,17 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       ? new SmtpMailer(env.SMTP_URL, env.MAIL_FROM)
       : new OutboxMailer(env.MAIL_OUTBOX_DIR));
 
+  const smsSender =
+    overrides.smsSender ??
+    (env.SMS_DRIVER === "bulksmsbd" && env.BULKSMSBD_API_KEY && env.BULKSMSBD_SENDER_ID
+      ? new BulkSmsBdSender({
+          apiUrl: env.BULKSMSBD_API_URL,
+          apiKey: env.BULKSMSBD_API_KEY,
+          senderId: env.BULKSMSBD_SENDER_ID,
+        })
+      : new LogSmsSender());
+  const otpEnabled = overrides.otpEnabled ?? env.OTP_ENABLED;
+
   // Repositories
   const campaignRepository = new CampaignRepository();
   const participantRepository = new ParticipantRepository();
@@ -184,7 +203,19 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
   const campaignService = new CampaignService(campaignRepository, clock);
   const statsService = new StatsService(participantRepository, clock);
   const contentService = new ContentService(contentRepository, activityService, clock);
-  const authService = new AuthService(participantRepository, sessionTokens, clock, activityService);
+  const otpService = new OtpService(smsSender, clock, {
+    secret: env.SESSION_SECRET,
+    ttlSeconds: env.OTP_TTL_MINUTES * 60,
+    resendSeconds: env.OTP_RESEND_SECONDS,
+    maxAttempts: env.OTP_MAX_ATTEMPTS,
+  });
+  const authService = new AuthService(
+    participantRepository,
+    sessionTokens,
+    clock,
+    activityService,
+    otpEnabled ? otpService : null,
+  );
   const shareLinkService = new ShareLinkService(
     shareLinkRepository,
     campaignRepository,
@@ -261,6 +292,10 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       adminCampaigns: new AdminCampaignController(adminCampaignService),
       adminContent: new AdminContentController(contentService),
       adminMerchants: new AdminMerchantController(merchantService),
+      adminOtp: new AdminOtpController(otpService, {
+        enabled: otpEnabled,
+        driver: overrides.smsSender ? "bulksmsbd" : env.SMS_DRIVER,
+      }),
       homepage: new HomepageController(new HomepageService(storage)),
       exports: new ExportsController(exportsService, reportService),
       dashboard: new DashboardController(dashboardService),

@@ -51,6 +51,7 @@ export const baseApi = createApi({
     "Participant",
     "ParticipantList",
     "Terms",
+    "OtpSettings",
     "Exports",
   ],
   endpoints: () => ({}),

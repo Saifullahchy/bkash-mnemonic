@@ -1,6 +1,7 @@
 import supertest from "supertest";
 import { createApp } from "../../src/app.js";
 import { buildContainer } from "../../src/container.js";
+import type { SmsSender } from "../../src/core/sms/smsSender.js";
 import type { FileStorage } from "../../src/core/storage/fileStorage.js";
 import type { RateLimitStoreFactory } from "../../src/routes/routerConfig.js";
 import { fixedClock } from "../../src/core/utils/clock.js";
@@ -13,6 +14,10 @@ interface TestAppOptions {
   trustProxy?: number;
   proxySecret?: string;
   storage?: FileStorage;
+  /** Login by SMS code; off by default so `loginAs` stays one request. */
+  otpEnabled?: boolean;
+  /** Captures the SMS the app sends. */
+  smsSender?: SmsSender;
   /** Shared rate-limit store (simulates several API instances behind one Redis). */
   rateLimitStore?: RateLimitStoreFactory;
 }
@@ -29,6 +34,8 @@ export function testApp(nowOrOptions: Date | TestAppOptions = {}) {
         ...(options.proxySecret ? { proxySecret: options.proxySecret } : {}),
         ...(options.storage ? { storage: options.storage } : {}),
         ...(options.rateLimitStore ? { rateLimitStore: options.rateLimitStore } : {}),
+        otpEnabled: options.otpEnabled ?? false,
+        ...(options.smsSender ? { smsSender: options.smsSender } : {}),
       }),
     ),
   );

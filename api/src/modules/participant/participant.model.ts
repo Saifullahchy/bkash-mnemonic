@@ -21,7 +21,7 @@ export interface Participant {
 const participantSchema = new Schema<Participant>(
   {
     phone: { type: String, required: true, match: /^01[3-9]\d{8}$/ },
-    /** Stays false until OTP verification is switched on. */
+    /** True once the number was proved with an SMS login code (OTP_ENABLED). */
     phoneVerified: { type: Boolean, default: false },
     status: { type: String, enum: PARTICIPANT_STATUS, default: "active" },
     disqualifiedReason: { type: String, default: null },

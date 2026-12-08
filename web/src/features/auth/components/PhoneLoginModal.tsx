@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import Image from "next/image";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ModalCloseButton } from "@/components/ui/Modal";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { isApiErrorBody } from "@/lib/api/envelope";
+import { getApiErrorCode, getApiErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { PHONE_COUNTRY_CODE } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n/I18nProvider";
@@ -15,6 +16,7 @@ import { modalOpened } from "@/store/slices/uiSlice";
 import { useLoginWithPhoneMutation } from "../api/authApi";
 import { createPhoneLoginSchema, type PhoneLoginInput, type PhoneLoginValues } from "../schemas";
 import { completeLogin } from "../thunks";
+import { OtpStep } from "./OtpStep";
 
 interface PhoneLoginModalProps {
   titleId: string;
@@ -23,7 +25,11 @@ interface PhoneLoginModalProps {
 
 export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
   const dispatch = useAppDispatch();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  /** Set once a code was sent by SMS: the popup then asks for the code. */
+  const [challenge, setChallenge] = useState<{ phone: string; resendInSeconds: number } | null>(
+    null,
+  );
   const schema = useMemo(() => createPhoneLoginSchema(t.login), [t]);
   // Logging in to share a campaign: its terms are the ones being agreed to.
   const campaignId = useAppSelector((state) => state.ui.pendingShareCampaignId) ?? undefined;
@@ -45,13 +51,34 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
   const accepted = useWatch({ control, name: "acceptedTerms" });
 
   const onSubmit = async ({ phone }: PhoneLoginValues) => {
-    const result = await loginWithPhone({ phone });
+    const result = await loginWithPhone({ phone, locale });
     if ("error" in result) {
+      // A code went to this number moments ago (popup closed and reopened): ask for that one.
+      if (getApiErrorCode(result.error) === "OTP_RESEND_WAIT") {
+        setChallenge({ phone, resendInSeconds: retryAfterSeconds(result.error) });
+        return;
+      }
       setError("root.server", { message: getApiErrorMessage(result.error, t.errors) });
       return;
     }
     if (result.data.participant) dispatch(completeLogin(result.data.participant));
+    else if (result.data.otp)
+      setChallenge({ phone, resendInSeconds: result.data.otp.resendInSeconds });
   };
+
+  if (challenge) {
+    return (
+      <div className="flex flex-col gap-4 rounded-[20px] bg-white px-4 pt-8 pb-6 shadow-[0_6px_18px_-6px_rgb(74_25_48/0.08)]">
+        <ModalCloseButton onClick={onClose} />
+        <OtpStep
+          titleId={titleId}
+          phone={challenge.phone}
+          resendInSeconds={challenge.resendInSeconds}
+          onChangeNumber={() => setChallenge(null)}
+        />
+      </div>
+    );
+  }
 
   return (
     // Figma "Bottom sheet" (node 233:661)
@@ -186,6 +213,18 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
       </form>
     </div>
   );
+}
+
+/** How long the API says to wait before another code, from an OTP_RESEND_WAIT error. */
+function retryAfterSeconds(error: unknown): number {
+  if (error && typeof error === "object" && "data" in error && isApiErrorBody(error.data)) {
+    const details = error.data.error.details;
+    if (details && typeof details === "object" && "retryAfterSeconds" in details) {
+      const seconds = details.retryAfterSeconds;
+      if (typeof seconds === "number") return seconds;
+    }
+  }
+  return 60;
 }
 
 /** Figma agreement icon (node 233:678): circle with a tick; the tick shows once agreed. */

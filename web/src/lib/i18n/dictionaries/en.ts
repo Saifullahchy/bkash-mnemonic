@@ -30,6 +30,21 @@ export const en = {
     phoneRequired: "Enter your mobile number",
     phoneInvalid: "Enter a valid 11-digit mobile number",
     termsRequired: "Please accept the Terms & Conditions",
+    /** Second step, when login needs an SMS code. */
+    otp: {
+      title: "Enter the code",
+      sentTo: (phone: string) => `We sent a 6-digit code by SMS to ${phone}.`,
+      codeLabel: "6-digit code",
+      verify: "Verify",
+      verifying: "Checking…",
+      resend: "Send the code again",
+      resending: "Sending…",
+      resendIn: (seconds: string) => `Send again in ${seconds}s`,
+      resent: "A new code is on its way.",
+      changeNumber: "Change number",
+      codeRequired: "Enter the 6-digit code",
+      wrongCode: (left: string) => `That code is not right. Tries left: ${left}.`,
+    },
   },
   hero: {
     featured: "Featured",
@@ -124,6 +139,10 @@ export const en = {
       TOO_MANY_REQUESTS: "Too many attempts. Please wait a few minutes and try again.",
       CAMPAIGN_NOT_LIVE: "This offer is not running right now.",
       UNAUTHORIZED: "Your session has expired. Please log in again.",
+      OTP_INVALID: "That code is not right. Check the SMS and try again.",
+      OTP_EXPIRED: "This code has expired. Ask for a new one.",
+      OTP_RESEND_WAIT: "A code was just sent. Please wait a moment before asking again.",
+      SMS_SEND_FAILED: "We couldn't send the code right now. Please try again.",
     } as Record<string, string>,
   },
 };

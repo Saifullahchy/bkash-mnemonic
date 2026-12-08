@@ -36,12 +36,14 @@ export class ParticipantRepository {
    * Atomic "find or create" on login, in one round trip and race-free under
    * concurrent logins (unique phone index). Also records the visitor cookie and
    * device fingerprint (self-open detection), de-duplicated and capped to the
-   * latest MAX_BOUND_VISITORS each, via an update pipeline.
+   * latest MAX_BOUND_VISITORS each, via an update pipeline. `verified` = this login
+   * proved the number with an SMS code (once true it stays true).
    */
   async upsertOnLogin(
     phone: string,
     now: Date,
     binding: { visitorId?: string; deviceHash?: string } = {},
+    verified = false,
   ): Promise<ParticipantRecord> {
     const result = await ParticipantModel.collection.findOneAndUpdate(
       { phone },
@@ -49,7 +51,7 @@ export class ParticipantRepository {
         {
           $set: {
             phone,
-            phoneVerified: { $ifNull: ["$phoneVerified", false] },
+            phoneVerified: verified ? true : { $ifNull: ["$phoneVerified", false] },
             status: { $ifNull: ["$status", "active"] },
             disqualifiedReason: { $ifNull: ["$disqualifiedReason", null] },
             firstLoginAt: { $ifNull: ["$firstLoginAt", now] },

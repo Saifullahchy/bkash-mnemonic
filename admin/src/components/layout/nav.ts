@@ -13,6 +13,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/participants", label: "Participants", icon: "/images/icons/nav-users.svg" },
   { href: "/homepage", label: "Homepage", icon: "/images/icons/nav-home.svg" },
   { href: "/terms", label: "Terms & Conditions", icon: "/images/icons/nav-file.svg" },
+  { href: "/otp", label: "OTP SMS", icon: "/images/icons/act-phone.svg" },
   { href: "/export", label: "Export Data", icon: "/images/icons/nav-dl.svg" },
 ];
 

@@ -1,13 +1,18 @@
-import { Router, type RequestHandler } from "express";
+import { Router, type Request, type RequestHandler } from "express";
 import type { RouterConfig } from "../../routes/routerConfig.js";
 import { normalizeBdPhone } from "../../core/utils/phone.js";
 import type { AuthMiddleware } from "../../middlewares/auth.js";
 import { createRateLimiter } from "../../middlewares/rateLimiter.js";
 import { validate } from "../../middlewares/validate.js";
 import type { AuthController } from "./auth.controller.js";
-import { phoneLoginSchema } from "./auth.schema.js";
+import { phoneLoginSchema, verifyOtpSchema } from "./auth.schema.js";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+const phoneKey = (req: Request): string => {
+  const phone: unknown = (req.body as { phone?: unknown } | undefined)?.phone;
+  return typeof phone === "string" ? normalizeBdPhone(phone) : "invalid";
+};
 
 /** Mounted at /v1/auth. */
 export function createAuthRouter(
@@ -25,17 +30,32 @@ export function createAuthRouter(
     windowMs: FIFTEEN_MINUTES,
     limit: 20,
   });
-  // Per phone number: stops hammering one number (and future OTP SMS cost).
+  // Per phone number: stops hammering one number, and caps the SMS it can be sent.
   const loginPerPhone = createRateLimiter({
     name: "auth-phone-number",
     enabled: config.rateLimitEnabled,
     store: config.rateLimitStore,
     windowMs: FIFTEEN_MINUTES,
     limit: 5,
-    keyGenerator: (req) => {
-      const phone: unknown = (req.body as { phone?: unknown } | undefined)?.phone;
-      return typeof phone === "string" ? normalizeBdPhone(phone) : "invalid";
-    },
+    keyGenerator: phoneKey,
+  });
+
+  // Code guesses. Each code also locks itself after a few wrong tries (OTP_MAX_ATTEMPTS);
+  // these stop guessing across many codes and many numbers.
+  const verifyPerIp = createRateLimiter({
+    name: "auth-otp-ip",
+    enabled: config.rateLimitEnabled,
+    store: config.rateLimitStore,
+    windowMs: FIFTEEN_MINUTES,
+    limit: 60,
+  });
+  const verifyPerPhone = createRateLimiter({
+    name: "auth-otp-number",
+    enabled: config.rateLimitEnabled,
+    store: config.rateLimitStore,
+    windowMs: FIFTEEN_MINUTES,
+    limit: 15,
+    keyGenerator: phoneKey,
   });
 
   router.post(
@@ -45,6 +65,14 @@ export function createAuthRouter(
     validate(phoneLoginSchema),
     middleware.visitor,
     controller.loginWithPhone,
+  );
+  router.post(
+    "/phone/verify",
+    verifyPerIp,
+    verifyPerPhone,
+    validate(verifyOtpSchema),
+    middleware.visitor,
+    controller.verifyOtp,
   );
   router.post("/logout", controller.logout);
   router.get("/session", middleware.auth.optionalParticipant, controller.session);

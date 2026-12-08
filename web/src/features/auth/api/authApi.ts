@@ -10,6 +10,14 @@ export interface SessionResponse {
   participant: Participant | null;
 }
 
+/**
+ * Answer to "log this number in": logged in (`participant`), or a code was sent by SMS
+ * and must be confirmed first (`otp`, with the form's countdowns).
+ */
+export interface PhoneLoginResponse extends SessionResponse {
+  otp?: { expiresInSeconds: number; resendInSeconds: number };
+}
+
 export const authApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     /** Source of truth for "who is logged in" (guests get participant: null). */
@@ -17,8 +25,17 @@ export const authApi = baseApi.injectEndpoints({
       query: () => "/auth/session",
       providesTags: ["Session"],
     }),
-    loginWithPhone: build.mutation<SessionResponse, { phone: string }>({
-      query: (body) => ({ url: "/auth/phone", method: "POST", body }),
+    /** `locale` picks the language of the SMS. */
+    loginWithPhone: build.mutation<PhoneLoginResponse, { phone: string; locale: string }>({
+      query: ({ phone, locale }) => ({
+        url: "/auth/phone",
+        method: "POST",
+        params: { lang: locale },
+        body: { phone },
+      }),
+    }),
+    verifyOtp: build.mutation<SessionResponse, { phone: string; code: string }>({
+      query: (body) => ({ url: "/auth/phone/verify", method: "POST", body }),
     }),
     logout: build.mutation<SessionResponse, void>({
       query: () => ({ url: "/auth/logout", method: "POST" }),
@@ -26,7 +43,7 @@ export const authApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetSessionQuery, useLoginWithPhoneMutation } = authApi;
+export const { useGetSessionQuery, useLoginWithPhoneMutation, useVerifyOtpMutation } = authApi;
 
 const selectSession = authApi.endpoints.getSession.select();
 

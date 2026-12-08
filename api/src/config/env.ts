@@ -107,6 +107,36 @@ const envFields = z.object({
         .optional(),
     ),
 
+  /**
+   * Login by SMS code. Off = the phone number alone logs in (no SMS is sent).
+   * On = a code is sent and must be entered; production then needs a real SMS_DRIVER.
+   */
+  OTP_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  /** Minutes a code stays valid. */
+  OTP_TTL_MINUTES: z.coerce.number().int().min(1).max(30).default(5),
+  /** Seconds before another code can be sent to the same number. */
+  OTP_RESEND_SECONDS: z.coerce.number().int().min(10).max(600).default(60),
+  /** Wrong guesses allowed per code. */
+  OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+
+  /** "bulksmsbd" sends real SMS; "log" writes them to the server log. Empty = bulksmsbd when a key is set. */
+  SMS_DRIVER: z
+    .enum(["bulksmsbd", "log", ""])
+    .optional()
+    .transform((v) => v || undefined),
+  BULKSMSBD_API_URL: z.url().default("https://bulksmsbd.net/api/smsapi"),
+  BULKSMSBD_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  BULKSMSBD_SENDER_ID: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+
   SEED_ADMIN_EMAIL: z.email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(12).optional(),
 
@@ -122,9 +152,16 @@ const envSchema = envFields
     message: "IMAGEKIT_PRIVATE_KEY is required when STORAGE_DRIVER=imagekit",
     path: ["IMAGEKIT_PRIVATE_KEY"],
   })
+  .refine((e) => e.SMS_DRIVER !== "bulksmsbd" || (e.BULKSMSBD_API_KEY && e.BULKSMSBD_SENDER_ID), {
+    message: "BULKSMSBD_API_KEY and BULKSMSBD_SENDER_ID are required when SMS_DRIVER=bulksmsbd",
+    path: ["BULKSMSBD_API_KEY"],
+  })
   .transform((e) => ({
     ...e,
     STORAGE_DRIVER: e.STORAGE_DRIVER ?? (e.IMAGEKIT_PRIVATE_KEY ? "imagekit" : "local"),
+    SMS_DRIVER:
+      e.SMS_DRIVER ??
+      (e.BULKSMSBD_API_KEY && e.BULKSMSBD_SENDER_ID ? ("bulksmsbd" as const) : ("log" as const)),
   }));
 
 export type Env = z.infer<typeof envSchema>;
@@ -161,6 +198,12 @@ export function productionConfigIssues(config: Env): { errors: string[]; warning
     errors.push("COOKIE_SECURE=false is not allowed in production");
   if (!config.RATE_LIMIT_ENABLED)
     errors.push("RATE_LIMIT_ENABLED=false is not allowed in production");
+  if (config.OTP_ENABLED && config.SMS_DRIVER === "log")
+    errors.push(
+      "OTP_ENABLED=true needs a real SMS provider in production: set BULKSMSBD_API_KEY and BULKSMSBD_SENDER_ID",
+    );
+  if (config.SMS_DRIVER === "bulksmsbd" && !isHttps(config.BULKSMSBD_API_URL))
+    warnings.push("BULKSMSBD_API_URL is not https: the API key and login codes travel unencrypted");
   if (config.SEED_ADMIN_PASSWORD) {
     warnings.push(
       "SEED_ADMIN_PASSWORD is set; remove it from the production environment after the first seed",

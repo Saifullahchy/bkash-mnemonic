@@ -8,6 +8,7 @@ import { createDashboardRouter } from "../modules/admin/dashboard/dashboard.rout
 import { createAdminHomepageRouter } from "../modules/homepage/homepage.routes.js";
 import { createAdminMerchantRouter } from "../modules/admin/merchants/adminMerchant.routes.js";
 import { createLeaderboardRouter } from "../modules/admin/leaderboard/leaderboard.routes.js";
+import { createAdminOtpRouter } from "../modules/otp/adminOtp.routes.js";
 import { createParticipantsRouter } from "../modules/admin/participants/participants.routes.js";
 
 /**
@@ -28,6 +29,7 @@ export function createAdminRouter({ controllers, middleware, config }: Container
   router.use("/homepage", createAdminHomepageRouter(controllers.homepage, middleware.adminAuth));
   router.use("/merchants", createAdminMerchantRouter(controllers.adminMerchants));
   router.use("/content", createAdminContentRouter(controllers.adminContent, middleware.adminAuth));
+  router.use("/otp", createAdminOtpRouter(controllers.adminOtp, middleware.adminAuth));
   router.use("/exports", createExportsRouter(controllers.exports, middleware.adminAuth, config));
   router.use(createParticipantsRouter(controllers.participants, middleware.adminAuth));
   return router;
