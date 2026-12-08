@@ -40,6 +40,12 @@ services:
       IMAGEKIT_URL_ENDPOINT: ${IMAGEKIT_URL_ENDPOINT}
       IMAGEKIT_FOLDER: ${IMAGEKIT_FOLDER}
       SMTP_URL: ${SMTP_URL:-}
+      # Login by SMS code. Off unless .env turns it on; on needs the BulkSMSBD key and
+      # sender id (the API refuses to start without them), and this server's public IP
+      # whitelisted in the BulkSMSBD panel.
+      OTP_ENABLED: ${OTP_ENABLED:-false}
+      BULKSMSBD_API_KEY: ${BULKSMSBD_API_KEY:-}
+      BULKSMSBD_SENDER_ID: ${BULKSMSBD_SENDER_ID:-}
       TRUST_PROXY: "1"
     depends_on:
       redis:

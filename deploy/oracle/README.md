@@ -149,6 +149,19 @@ ssh -i ~/Downloads/ssh-key-*.key ubuntu@<PUBLIC_IP>
 cd bkash-mnemonic && git pull && deploy/oracle/deploy.sh
 ```
 
+## Login by SMS code (OTP)
+
+Off by default: visitors log in with their phone number alone. To turn it on:
+
+1. In the BulkSMSBD panel, whitelist the server's public IP. Without this every login fails
+   with "We couldn't send the code right now".
+2. On the server, `nano deploy/oracle/.env` and set `OTP_ENABLED=true`, `BULKSMSBD_API_KEY`
+   and `BULKSMSBD_SENDER_ID` (add the three lines if your `.env` is older than this section).
+3. `deploy/oracle/deploy.sh`
+
+The SMS texts and their language are edited in the admin panel under **OTP SMS**. To turn it
+off again, set `OTP_ENABLED=false` and run `deploy.sh`.
+
 ## Everyday commands (in `deploy/oracle`)
 
 | What                | Command                             |
