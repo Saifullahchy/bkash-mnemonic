@@ -1,15 +1,22 @@
+"use client";
+
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import { formatCount } from "@/lib/formatters";
+import { cn } from "@/lib/cn";
+import { formatCount, formatNumber } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import chooseImg from "../../../../public/images/how-it-works/step-choose.webp";
 import shareImg from "../../../../public/images/how-it-works/step-share.webp";
 import winImg from "../../../../public/images/how-it-works/step-win.webp";
 
-/** Widths and label line breaks are taken from Figma ("Frame 61", node 79:1265). */
+/**
+ * Widths are taken from Figma ("Frame 61", node 79:1265); the two-line labels come
+ * from the dictionary (`t.howItWorks.steps`), in the same order.
+ */
 const STEPS = [
-  { image: chooseImg, width: 70.118, lines: ["Choose", "an offer"] },
-  { image: shareImg, width: 69.294, lines: ["Share with", "your friends"] },
-  { image: winImg, width: 70.353, lines: ["Win", "Prizes"] },
+  { image: chooseImg, width: 70.118 },
+  { image: shareImg, width: 69.294 },
+  { image: winImg, width: 70.353 },
 ] as const;
 
 /**
@@ -17,6 +24,7 @@ const STEPS = [
  * sits 9px over the card's bottom edge, as in the design.
  */
 export function HowItWorks({ peopleSharingToday }: { peopleSharingToday: number | null }) {
+  const { locale, t } = useI18n();
   return (
     <section
       aria-labelledby="how-it-works-title"
@@ -31,11 +39,9 @@ export function HowItWorks({ peopleSharingToday }: { peopleSharingToday: number 
           id="how-it-works-title"
           className="text-xl leading-6 font-semibold md:text-3xl md:leading-9"
         >
-          Share Offers, Win Prizes
+          {t.howItWorks.title}
         </h2>
-        <p className="text-xs leading-[1.4] font-medium md:text-base">
-          Three simple steps. That&apos;s it.
-        </p>
+        <p className="text-xs leading-[1.4] font-medium md:text-base">{t.howItWorks.subtitle}</p>
       </div>
 
       <ol className="relative flex w-full items-center justify-center gap-[43px] md:gap-[120px]">
@@ -57,9 +63,9 @@ export function HowItWorks({ peopleSharingToday }: { peopleSharingToday: number 
               "repeating-linear-gradient(90deg, rgb(255 255 255 / 0.8) 0 3px, transparent 3px 7px)",
           }}
         />
-        {STEPS.map(({ image, width, lines }, index) => (
+        {STEPS.map(({ image, width }, index) => (
           <li
-            key={lines.join(" ")}
+            key={index}
             className="relative flex w-(--step-width) shrink-0 flex-col items-center gap-2 md:w-[110px] md:gap-3"
             style={{ "--step-width": `${width}px` } as CSSProperties}
           >
@@ -74,16 +80,22 @@ export function HowItWorks({ peopleSharingToday }: { peopleSharingToday: number 
               preload={index === 0}
               className="h-auto w-full rounded-[11.765px] md:rounded-[18px]"
             />
-            <span className="text-center text-xs leading-[1.02] font-medium whitespace-nowrap text-white md:text-base md:leading-tight">
-              {lines[0]}
+            <span
+              className={cn(
+                "text-center text-xs leading-[1.02] font-medium whitespace-nowrap text-white md:text-base md:leading-tight",
+                // Bangla letters are taller; give the two lines room.
+                locale === "bn" && "leading-[1.3]",
+              )}
+            >
+              {t.howItWorks.steps[index]?.[0]}
               <br />
-              {lines[1]}
+              {t.howItWorks.steps[index]?.[1]}
             </span>
             <span
               aria-hidden
               className="absolute -top-2 left-1/2 grid size-[18px] -translate-x-1/2 place-items-center rounded-full border border-[rgb(229_24_107/0.1)] bg-[#fce7f1] text-[10px] leading-none text-[#e2136e] shadow-[0_-1px_19px_0_rgb(0_0_0/0.25)]"
             >
-              {index + 1}
+              {formatNumber(index + 1, locale)}
             </span>
           </li>
         ))}
@@ -107,7 +119,7 @@ export function HowItWorks({ peopleSharingToday }: { peopleSharingToday: number 
         >
           <span aria-hidden>🔥</span>
           <span className="leading-5 font-medium text-white">
-            {formatCount(peopleSharingToday)} people sharing today
+            {t.hero.peopleSharingToday(formatCount(peopleSharingToday, locale))}
           </span>
         </p>
       )}

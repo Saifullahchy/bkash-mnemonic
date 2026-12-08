@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useAppDispatch } from "@/store/hooks";
 import { modalOpened } from "@/store/slices/uiSlice";
 import { useAuth } from "../hooks/useAuth";
@@ -15,6 +16,7 @@ const pill =
 
 export function AuthButton() {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { isAuthenticated, isLoading } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -38,7 +40,7 @@ export function AuthButton() {
           }
         }}
       >
-        Logout
+        {t.auth.logout}
         <LogOut className="size-5" aria-hidden />
       </button>
     );
@@ -50,7 +52,7 @@ export function AuthButton() {
       className={cn(pill, "bg-[#e2136e] text-white hover:bg-[#c70f60]")}
       onClick={() => dispatch(modalOpened({ type: "login" }))}
     >
-      Login
+      {t.auth.login}
       <span className="grid size-6 place-items-center">
         <Image
           src="/images/icons/user-circle.svg"

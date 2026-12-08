@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ModalCloseButton } from "@/components/ui/Modal";
 import { startShare } from "@/features/share/thunks";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useAppDispatch } from "@/store/hooks";
 import { modalOpened } from "@/store/slices/uiSlice";
 import type { Offer } from "../types";
@@ -24,6 +25,7 @@ interface OfferDetailsModalProps {
  */
 export function OfferDetailsModal({ titleId, offer, onClose }: OfferDetailsModalProps) {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
 
   return (
     <div className="relative rounded-[20px] bg-white shadow-[0_6px_18px_-6px_rgb(74_25_48/0.08)]">
@@ -33,6 +35,7 @@ export function OfferDetailsModal({ titleId, offer, onClose }: OfferDetailsModal
         <div className="overflow-hidden rounded-t-[20px]">
           <OfferBanner
             offer={offer}
+            alt={t.offers.bannerAlt(offer.merchantName)}
             sizes="343px"
             className="motion-safe:animate-banner-zoom aspect-[349/152]"
           />
@@ -54,7 +57,9 @@ export function OfferDetailsModal({ titleId, offer, onClose }: OfferDetailsModal
           {/* Details */}
           {offer.description && (
             <div className="flex flex-col gap-1.5" {...stagger(1)}>
-              <h3 className="text-xs leading-[normal] font-bold text-[#21181c]">Offer details</h3>
+              <h3 className="text-xs leading-[normal] font-bold text-[#21181c]">
+                {t.offers.detailsHeading}
+              </h3>
               <p className="text-xs leading-[1.4] whitespace-pre-line text-[#5d5358]">
                 {offer.description}
               </p>
@@ -80,7 +85,7 @@ export function OfferDetailsModal({ titleId, offer, onClose }: OfferDetailsModal
                 height={13}
                 unoptimized
               />
-              Share Offer
+              {t.offers.share}
             </button>
             <button
               type="button"
@@ -95,7 +100,7 @@ export function OfferDetailsModal({ titleId, offer, onClose }: OfferDetailsModal
               }
               className="text-xs leading-[15px] font-medium text-[#73696e] underline hover:text-[#21171c]"
             >
-              Terms &amp; Conditions
+              {t.terms.title}
             </button>
           </div>
         </div>

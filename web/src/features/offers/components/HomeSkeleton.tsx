@@ -1,10 +1,12 @@
 import { Container } from "@/components/layout/Container";
+import { getI18n } from "@/lib/i18n/server";
 
 /** Shown instantly (static shell) while offers stream in from the API. */
-export function HomeSkeleton() {
+export async function HomeSkeleton() {
+  const { t } = await getI18n();
   return (
     <Container className="space-y-7 px-3 pt-6 pb-6 md:space-y-8 md:pt-8">
-      <span className="sr-only">Loading offers…</span>
+      <span className="sr-only">{t.offers.loading}</span>
       <div
         aria-hidden
         className="bg-brand-100 mb-3 h-[244px] animate-pulse rounded-2xl md:h-[340px]"

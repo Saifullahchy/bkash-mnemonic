@@ -4,6 +4,8 @@ import type { Offer } from "../types";
 
 interface OfferBannerProps {
   offer: Pick<Offer, "bannerUrl" | "merchantName" | "subtitle">;
+  /** Describes the banner image, in the visitor's language (`t.offers.bannerAlt`). */
+  alt: string;
   sizes: string;
   /** Above-the-fold image: preload it (LCP). */
   priority?: boolean;
@@ -13,13 +15,20 @@ interface OfferBannerProps {
 }
 
 /** 343×152 offer banner; a branded placeholder when no banner was uploaded yet. */
-export function OfferBanner({ offer, sizes, priority, parallax, className }: OfferBannerProps) {
+export function OfferBanner({
+  offer,
+  alt,
+  sizes,
+  priority,
+  parallax,
+  className,
+}: OfferBannerProps) {
   return (
     <div className={cn("relative aspect-[343/152] overflow-clip bg-zinc-900", className)}>
       {offer.bannerUrl ? (
         <Image
           src={offer.bannerUrl}
-          alt={`${offer.merchantName} offer banner`}
+          alt={alt}
           fill
           sizes={sizes}
           preload={priority}

@@ -5,7 +5,8 @@ import { CopiedCheck } from "@/features/share/components/CopiedCheck";
 import { useShareActions } from "@/features/share/hooks/useShareActions";
 import { cn } from "@/lib/cn";
 import { startShare } from "@/features/share/thunks";
-import { formatCount, pluralize } from "@/lib/formatters";
+import { formatCount } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useAppDispatch } from "@/store/hooks";
 import { modalOpened } from "@/store/slices/uiSlice";
 import { useMyActivityFor } from "../hooks/useMyActivity";
@@ -18,6 +19,7 @@ import { PrizeBanner } from "./PrizeBanner";
  */
 export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolean }) {
   const dispatch = useAppDispatch();
+  const { locale, t } = useI18n();
   const mine = useMyActivityFor(offer.id);
   const { copyLink, copied, copyCount } = useShareActions(offer);
 
@@ -35,6 +37,7 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
       <div className="flex h-full flex-col overflow-clip rounded-[22px] border border-[#dadada] bg-white shadow-[0_6px_20px_0_rgb(0_0_0/0.1)]">
         <OfferBanner
           offer={offer}
+          alt={t.offers.bannerAlt(offer.merchantName)}
           sizes="(min-width: 1100px) 510px, (min-width: 768px) calc(50vw - 40px), (min-width: 480px) 424px, calc(100vw - 26px)"
           priority={priority}
           parallax
@@ -54,7 +57,7 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
             onClick={() => dispatch(modalOpened({ type: "offerDetails", campaignId: offer.id }))}
             className="group flex shrink-0 items-center gap-1 rounded-full border border-[#e3126e] px-3 py-1.5 text-[11px] font-medium whitespace-nowrap text-[#e3126e] transition-[background-color,transform] duration-150 hover:bg-[#e3126e]/5 active:scale-95"
           >
-            Offer Details{" "}
+            {t.offers.detailsButton}{" "}
             <span
               aria-hidden
               className="inline-block transition-transform duration-200 group-hover:translate-x-0.5"
@@ -90,8 +93,8 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
                 unoptimized
               />
               <span>
-                <span className="font-bold text-[#21171c]">{formatCount(mine.opens)}</span>{" "}
-                {pluralize(mine.opens, "person", "people")} opened your link
+                <span className="font-bold text-[#21171c]">{formatCount(mine.opens, locale)}</span>{" "}
+                {t.offers.openedYourLink(mine.opens)}
               </span>
             </p>
           )}
@@ -129,7 +132,7 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
                   unoptimized
                 />
               )}
-              {copied ? "Copied!" : "Copy Link"}
+              {copied ? t.offers.copied : t.offers.copyLink}
             </span>
           </button>
           <button
@@ -145,7 +148,7 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
               height={13}
               unoptimized
             />
-            Share Offer
+            {t.offers.share}
           </button>
         </div>
 
@@ -156,7 +159,7 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
             onClick={() => dispatch(modalOpened({ type: "terms", campaignId: offer.id }))}
             className="text-xs leading-[15px] font-medium text-[#73696e] underline hover:text-[#21171c]"
           >
-            Terms &amp; Conditions
+            {t.terms.title}
           </button>
         </div>
       </div>

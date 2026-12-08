@@ -6,6 +6,7 @@ import { ModalCloseButton } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
 import type { Offer } from "@/features/offers/types";
 import { getApiErrorMessage } from "@/lib/api/errors";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useGetShareLinkQuery } from "../api/shareApi";
 import { useShareActions } from "../hooks/useShareActions";
 import { toDisplayUrl } from "../lib/displayUrl";
@@ -26,6 +27,7 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
   // Get-or-create the participant's personal link for this campaign.
   const { data: link, isFetching, error, refetch } = useGetShareLinkQuery(offer.id);
   const { copyLink, shareLink, copied, copyCount } = useShareActions(offer);
+  const { t } = useI18n();
   const ready = Boolean(link) && !error;
 
   return (
@@ -54,7 +56,7 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
 
       <div className="flex flex-col gap-4">
         <h2 id={titleId} className="text-[17px] leading-[21px] font-semibold">
-          Your Personal Share Link
+          {t.share.title}
         </h2>
 
         {/* Personal link */}
@@ -70,7 +72,7 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
               <button
                 type="button"
                 onClick={() => copyLink(link.url)}
-                aria-label="Copy link"
+                aria-label={t.share.copyLinkLabel}
                 className="-m-1.5 grid size-7 place-items-center rounded-lg transition-colors hover:bg-[#fce7f1]"
               >
                 {icon("/images/icons/copy-16.svg", 16)}
@@ -81,10 +83,10 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
               {isFetching ? (
                 <>
                   <Loader2 className="size-4 animate-spin text-[#e2136e]" aria-hidden />
-                  Generating your link…
+                  {t.share.generating}
                 </>
               ) : (
-                "Link unavailable"
+                t.share.unavailable
               )}
             </span>
           )}
@@ -106,14 +108,14 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
             <div className="flex min-h-[18px] items-center pt-4">
               {error ? (
                 <p className="flex items-center gap-2 text-[10px] leading-[normal] font-bold">
-                  {getApiErrorMessage(error)}
+                  {getApiErrorMessage(error, t.errors)}
                   {!isFetching && (
                     <button
                       type="button"
                       onClick={() => refetch()}
                       className="inline-flex items-center gap-1 underline underline-offset-2"
                     >
-                      <RotateCw className="size-3" aria-hidden /> Retry
+                      <RotateCw className="size-3" aria-hidden /> {t.share.retry}
                     </button>
                   )}
                 </p>
@@ -125,7 +127,7 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
                     className="motion-safe:animate-soft-in flex items-center gap-1.5 text-[10px] leading-[normal] font-bold"
                   >
                     <CopiedCheck />
-                    Copied! Your link is ready to share.
+                    {t.share.copiedReady}
                   </p>
                 )
               )}
@@ -158,7 +160,7 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
               ) : (
                 icon("/images/icons/copy-16.svg", 16)
               )}
-              {copied ? "Copied!" : "Copy Link"}
+              {copied ? t.offers.copied : t.offers.copyLink}
             </span>
           </button>
           <button
@@ -172,7 +174,7 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
             }}
           >
             {icon("/images/icons/send-16.svg", 16)}
-            Share Now
+            {t.share.shareNow}
           </button>
         </div>
 
@@ -180,9 +182,9 @@ export function ShareLinkModal({ titleId, offer, onClose }: ShareLinkModalProps)
       </div>
 
       <p className="text-center text-xs leading-[1.4]">
-        Anyone opening this link will be
+        {t.share.note[0]}
         <br />
-        counted toward your share progress.
+        {t.share.note[1]}
       </p>
     </div>
   );

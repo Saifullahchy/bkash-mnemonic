@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { OfferBanner } from "@/features/offers/components/OfferBanner";
+import { getI18n } from "@/lib/i18n/server";
 import type { ShareLanding } from "../types";
 import { OpenBeacon } from "./OpenBeacon";
 
@@ -22,7 +23,8 @@ const svg = (src: string, size: number, className?: string) => (
  * (offer + reward joined)" (node 368:629): one ticket with a pink-to-orange
  * border holding the offer, a "Share & Win" divider and the prize + CTA.
  */
-export function ShareLandingView({ landing }: { landing: ShareLanding }) {
+export async function ShareLandingView({ landing }: { landing: ShareLanding }) {
+  const { t } = await getI18n();
   const { offer, openToken, code } = landing;
   const ended = offer.status === "ended";
 
@@ -40,13 +42,14 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
         {/* Ticket head */}
         {/* min-h keeps the 28px row the avatar used to set. */}
         <p className="flex min-h-7 flex-wrap items-center justify-center gap-x-1 px-1 pt-1.5 text-center text-[13px] leading-[normal] font-bold text-[#21181c]">
-          Your friend shared this offer with you
+          {t.landing.sharedWithYou}
         </p>
 
         {/* Section 1 — Offer */}
         <section className="flex flex-col gap-3.5">
           <OfferBanner
             offer={offer}
+            alt={t.offers.bannerAlt(offer.merchantName)}
             sizes="(min-width: 480px) 400px, calc(100vw - 51px)"
             priority
             className="aspect-auto h-[140px] rounded-[20px] shadow-[0_8px_18px_-6px_rgb(226_19_110/0.28)]"
@@ -57,7 +60,7 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
               <span className="grid h-[47px] w-[46px] shrink-0 place-items-center rounded-lg bg-[#fff4f8]">
                 <Image
                   src={offer.logoUrl ?? "/images/shared/merchant-placeholder.webp"}
-                  alt={`${offer.merchantName} logo`}
+                  alt={t.landing.logoAlt(offer.merchantName)}
                   width={42}
                   height={42}
                   unoptimized={!offer.logoUrl}
@@ -87,7 +90,7 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
                 rel="noopener noreferrer"
                 className="text-center text-xs leading-[normal] font-medium text-[#b70d57] underline hover:text-[#e2136e]"
               >
-                Know more on offer finder
+                {t.landing.knowMore}
               </a>
             )}
           </div>
@@ -98,7 +101,7 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
           <DashedLine />
           <span className="flex shrink-0 items-center gap-1.5 rounded-[50px] bg-gradient-to-r from-[#e2136e] to-[#ff5c9e] px-3 py-[5px] text-[10px] leading-[normal] font-bold tracking-[0.6px] text-white shadow-[0_3px_8px_-2px_rgb(226_19_110/0.35)]">
             {svg("/images/shared/star-10.svg", 10)}
-            SHARE &amp; WIN
+            {t.landing.shareAndWin}
           </span>
           <DashedLine />
         </div>
@@ -107,7 +110,7 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
         <section className="flex flex-col gap-3.5 px-1 pb-1.5">
           {ended ? (
             <p className="rounded-2xl bg-[#f7f5f6] px-4 py-3 text-sm leading-[1.4] font-medium text-[#5c5459]">
-              This campaign has ended — new offers are waiting on our website.
+              {t.landing.ended}
             </p>
           ) : (
             <div className="flex items-center gap-3.5">
@@ -118,9 +121,7 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
                   <br />
                   <span className="text-[#e2136e]">{offer.reward.title}</span>
                 </p>
-                <p className="text-xs leading-[17px] text-[#5c5459]">
-                  Share this offer too. More shares, better chance.
-                </p>
+                <p className="text-xs leading-[17px] text-[#5c5459]">{t.landing.shareToo}</p>
               </div>
             </div>
           )}
@@ -133,11 +134,11 @@ export function ShareLandingView({ landing }: { landing: ShareLanding }) {
                 "radial-gradient(366.18px 60.26px at 50% -8.26px, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0)), #e2136e",
             }}
           >
-            {ended ? "See live offers" : "Visit Our Website"}
+            {ended ? t.landing.seeLiveOffers : t.landing.visitWebsite}
             <span aria-hidden>↗</span>
           </Link>
           <p className="text-center text-[11px] leading-[normal] text-[#5c5459]">
-            Sharing starts on our website.
+            {t.landing.startsOnWebsite}
           </p>
         </section>
       </article>
