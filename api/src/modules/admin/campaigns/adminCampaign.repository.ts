@@ -8,7 +8,11 @@ import type { CampaignFilter } from "./adminCampaign.schema.js";
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Mongo filter equivalent of getCampaignLifecycle() for each admin tab. */
+/**
+ * Mongo filter equivalent of getCampaignLifecycle() for each admin tab. "live" also needs
+ * the Active switch on: a campaign inside its dates but switched off is not on the offer
+ * site, and the list shows it as "Inactive", so it must not count as live.
+ */
 export function lifecycleFilter(filter: CampaignFilter, now: Date): QueryFilter<Campaign> {
   switch (filter) {
     case "draft":
@@ -18,6 +22,7 @@ export function lifecycleFilter(filter: CampaignFilter, now: Date): QueryFilter<
     case "live":
       return {
         status: "published",
+        isActive: true,
         "schedule.startAt": { $lte: now },
         "schedule.endAt": { $gt: now },
       };

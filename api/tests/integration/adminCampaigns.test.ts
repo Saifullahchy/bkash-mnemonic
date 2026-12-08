@@ -235,6 +235,11 @@ describe("listing", () => {
     const paused = await app().get("/v1/admin/campaigns?active=false").set("Cookie", cookie);
     expect(paused.body.data.map((c: { slug: string }) => c.slug)).toEqual(["live-a"]);
 
+    // Switched off inside its dates: shown as "Inactive", so it stops counting as live.
+    const afterPause = await app().get("/v1/admin/campaigns?status=live").set("Cookie", cookie);
+    expect(afterPause.body.data.map((c: { slug: string }) => c.slug)).toEqual(["live-b"]);
+    expect(afterPause.body.meta.counts).toMatchObject({ all: 5, live: 1 });
+
     await app().get("/v1/admin/campaigns?status=bogus").set("Cookie", cookie).expect(400);
   });
 });

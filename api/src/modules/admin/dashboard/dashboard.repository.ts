@@ -41,7 +41,7 @@ export class DashboardRepository {
   }
 
   liveCampaigns(now: Date): Promise<CampaignRecord[]> {
-    return CampaignModel.find({ ...lifecycleFilter("live", now), isActive: true })
+    return CampaignModel.find(lifecycleFilter("live", now))
       .sort({ "stats.shares": -1 })
       .lean<CampaignRecord[]>()
       .exec();
