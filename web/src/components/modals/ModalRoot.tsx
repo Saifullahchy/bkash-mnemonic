@@ -8,6 +8,7 @@ import type { Offer } from "@/features/offers/types";
 import { ShareLinkModal } from "@/features/share/components/ShareLinkModal";
 import { TermsModal } from "@/features/terms/components/TermsModal";
 import type { Terms } from "@/features/terms/types";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { modalClosed } from "@/store/slices/uiSlice";
 
@@ -19,9 +20,9 @@ interface ModalRootProps {
 }
 
 /** A campaign's own terms, shown in the same popup as the site-wide ones. */
-function campaignTerms(offer: Offer, siteTerms: Terms | null): Terms {
+function campaignTerms(offer: Offer, siteTerms: Terms | null, fallbackTitle: string): Terms {
   return {
-    title: siteTerms?.title ?? "Terms & Conditions",
+    title: siteTerms?.title ?? fallbackTitle,
     summary: "",
     html: offer.termsHtml ?? "",
     version: 0,
@@ -35,6 +36,7 @@ function campaignTerms(offer: Offer, siteTerms: Terms | null): Terms {
  */
 export function ModalRoot({ offers, terms }: ModalRootProps) {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const modal = useAppSelector((state) => state.ui.modal);
   const close = useCallback(() => dispatch(modalClosed()), [dispatch]);
 
@@ -60,7 +62,7 @@ export function ModalRoot({ offers, terms }: ModalRootProps) {
       content = (
         <TermsModal
           titleId={TITLE_ID}
-          terms={offer?.termsHtml ? campaignTerms(offer, terms) : terms}
+          terms={offer?.termsHtml ? campaignTerms(offer, terms, t.terms.title) : terms}
           onClose={close}
         />
       );

@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { formatCount } from "@/lib/formatters";
+import { formatCount, formatNumber } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import type { HeroImage } from "../types";
 
 const AUTOPLAY_MS = 5000;
@@ -22,6 +23,7 @@ export function HeroBanner({
   /** Null hides the "people sharing today" pill. */
   peopleSharingToday: number | null;
 }) {
+  const { locale, t } = useI18n();
   const first = images[0]!;
   const slides = images.length > 1;
   const trackRef = useRef<HTMLDivElement>(null);
@@ -41,7 +43,7 @@ export function HeroBanner({
   }, [slides, paused, current, images.length, goTo]);
 
   return (
-    <section aria-label="Featured" className="relative flex flex-col items-center">
+    <section aria-label={t.hero.featured} className="relative flex flex-col items-center">
       <div
         ref={trackRef}
         onScroll={(e) => {
@@ -64,7 +66,14 @@ export function HeroBanner({
             key={image.id}
             className="relative h-full w-full shrink-0 snap-center"
             aria-roledescription={slides ? "slide" : undefined}
-            aria-label={slides ? `${index + 1} of ${images.length}` : undefined}
+            aria-label={
+              slides
+                ? t.hero.slideOf(
+                    formatNumber(index + 1, locale),
+                    formatNumber(images.length, locale),
+                  )
+                : undefined
+            }
           >
             <Image
               src={image.url}
@@ -90,7 +99,7 @@ export function HeroBanner({
         >
           <span aria-hidden>🔥</span>
           <span className="leading-5 font-medium text-white">
-            {formatCount(peopleSharingToday)} people sharing today
+            {t.hero.peopleSharingToday(formatCount(peopleSharingToday, locale))}
           </span>
         </p>
       )}
@@ -101,7 +110,7 @@ export function HeroBanner({
             <button
               key={image.id}
               type="button"
-              aria-label={`Show banner ${index + 1}`}
+              aria-label={t.hero.showBanner(formatNumber(index + 1, locale))}
               aria-current={index === current}
               onClick={() => goTo(index)}
               className={cn(

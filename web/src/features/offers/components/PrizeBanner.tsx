@@ -1,4 +1,8 @@
+"use client";
+
 import Image from "next/image";
+import { formatNumber } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import type { Offer } from "../types";
 
 interface PrizeBannerProps {
@@ -13,12 +17,13 @@ interface PrizeBannerProps {
  * than a phone trim the artwork's top and bottom.
  */
 export function PrizeBanner({ reward, shine = false }: PrizeBannerProps) {
+  const { t } = useI18n();
   if (!reward.bannerImageUrl) return <DefaultPrizeBanner reward={reward} shine={shine} />;
   return (
     <div className="relative h-[88px] w-full overflow-hidden rounded-[14px]">
       <Image
         src={reward.bannerImageUrl}
-        alt={`Top sharer wins ${reward.title}`}
+        alt={t.prize.bannerAlt(reward.title)}
         fill
         sizes="(min-width: 768px) 480px, (min-width: 480px) 394px, calc(100vw - 54px)"
         className="object-cover"
@@ -36,6 +41,7 @@ export function PrizeBanner({ reward, shine = false }: PrizeBannerProps) {
  * the design exactly, while landscape prizes may grow to 84px wide.
  */
 function DefaultPrizeBanner({ reward, shine }: PrizeBannerProps) {
+  const { locale, t } = useI18n();
   return (
     <div className="relative h-[88px] overflow-hidden rounded-[14px] border-[1.5px] border-[#ffd633] bg-gradient-to-r from-[#4d082b] via-[#b80d57] via-55% to-[#ed3385] shadow-[0_0_14px_1px_rgb(255_214_51/0.25)]">
       <Decoration
@@ -78,7 +84,7 @@ function DefaultPrizeBanner({ reward, shine }: PrizeBannerProps) {
       )}
 
       <p className="absolute top-[12.5px] left-[14.5px] text-[9px] leading-[normal] font-bold tracking-[0.9px] whitespace-nowrap text-[#ffd973] uppercase">
-        Top sharer wins
+        {t.prize.topSharerWins}
       </p>
       <p className="absolute top-[26.5px] left-[14.5px] max-w-[calc(100%-112px)] truncate text-lg leading-[normal] font-extrabold text-white">
         {reward.title}
@@ -87,7 +93,9 @@ function DefaultPrizeBanner({ reward, shine }: PrizeBannerProps) {
         <span aria-hidden className="text-[11px] text-black">
           🏆
         </span>
-        <span className="text-[10px] font-bold text-[#21181c]">Rank #{reward.rank}</span>
+        <span className="text-[10px] font-bold text-[#21181c]">
+          {t.prize.rank(formatNumber(reward.rank, locale))}
+        </span>
       </p>
 
       {shine && <Shine />}

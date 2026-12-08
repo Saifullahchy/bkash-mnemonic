@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { formatCount, pluralize } from "@/lib/formatters";
+import { formatCount } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import type { OfferActivity } from "../types";
 
 /**
@@ -14,6 +15,7 @@ import type { OfferActivity } from "../types";
  * below the hero's top and 32px above "Share to win" (hence mt-px / -mb-2).
  */
 export function SharingActivity({ activity }: { activity: OfferActivity[] }) {
+  const { locale, t } = useI18n();
   const listRef = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
 
@@ -46,15 +48,15 @@ export function SharingActivity({ activity }: { activity: OfferActivity[] }) {
           id="sharing-activity-title"
           className="text-[22px] leading-[27px] font-extrabold text-[#21181c]"
         >
-          Your Sharing Activity
+          {t.activity.title}
         </h2>
-        <p className="text-xs leading-[17px] text-[#5d5358]">A quick look at this campaign.</p>
+        <p className="text-xs leading-[17px] text-[#5d5358]">{t.activity.subtitle}</p>
       </div>
 
       <ul
         ref={listRef}
         onScroll={measure}
-        aria-label="Friends who opened your links, per offer"
+        aria-label={t.activity.listLabel}
         className="mt-[15px] flex snap-x snap-mandatory scroll-px-3 [scrollbar-width:none] gap-2.5 overflow-x-auto overscroll-x-contain px-3 [&::-webkit-scrollbar]:hidden"
         style={{ maskImage: mask, WebkitMaskImage: mask }}
       >
@@ -83,11 +85,22 @@ export function SharingActivity({ activity }: { activity: OfferActivity[] }) {
               unoptimized
               className="absolute top-[35px] left-[7.6px]"
             />
-            <p className="absolute top-[29px] left-[39px] max-w-[104px] truncate text-xl leading-[normal] font-semibold text-[#21181c]">
-              {formatCount(item.opens)} {pluralize(item.opens, "friend")}
+            <p
+              className={cn(
+                "absolute top-[29px] left-[39px] max-w-[104px] truncate text-xl leading-[normal] font-semibold text-[#21181c]",
+                // Bangla letters are taller: a fixed line height keeps them on Figma's baseline.
+                locale === "bn" && "top-[27px] text-lg leading-6",
+              )}
+            >
+              {t.activity.friends(item.opens, formatCount(item.opens, locale))}
             </p>
-            <p className="absolute top-[49px] left-[39px] text-xs leading-[normal] font-semibold whitespace-nowrap text-[#e2136e]">
-              Opened your link
+            <p
+              className={cn(
+                "absolute top-[49px] left-[39px] text-xs leading-[normal] font-semibold whitespace-nowrap text-[#e2136e]",
+                locale === "bn" && "top-[52px] leading-[15px]",
+              )}
+            >
+              {t.activity.openedYourLink}
             </p>
           </li>
         ))}

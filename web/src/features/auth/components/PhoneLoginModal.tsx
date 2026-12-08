@@ -3,16 +3,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import Image from "next/image";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ModalCloseButton } from "@/components/ui/Modal";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { PHONE_COUNTRY_CODE } from "@/lib/constants";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { modalOpened } from "@/store/slices/uiSlice";
 import { useLoginWithPhoneMutation } from "../api/authApi";
-import { phoneLoginSchema, type PhoneLoginInput, type PhoneLoginValues } from "../schemas";
+import { createPhoneLoginSchema, type PhoneLoginInput, type PhoneLoginValues } from "../schemas";
 import { completeLogin } from "../thunks";
 
 interface PhoneLoginModalProps {
@@ -22,6 +23,8 @@ interface PhoneLoginModalProps {
 
 export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
+  const schema = useMemo(() => createPhoneLoginSchema(t.login), [t]);
   // Logging in to share a campaign: its terms are the ones being agreed to.
   const campaignId = useAppSelector((state) => state.ui.pendingShareCampaignId) ?? undefined;
   const phoneId = useId();
@@ -35,7 +38,7 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
     setError,
     formState: { errors, isSubmitting },
   } = useForm<PhoneLoginInput, unknown, PhoneLoginValues>({
-    resolver: zodResolver(phoneLoginSchema),
+    resolver: zodResolver(schema),
     defaultValues: { phone: "", acceptedTerms: false },
   });
 
@@ -44,7 +47,7 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
   const onSubmit = async ({ phone }: PhoneLoginValues) => {
     const result = await loginWithPhone({ phone });
     if ("error" in result) {
-      setError("root.server", { message: getApiErrorMessage(result.error) });
+      setError("root.server", { message: getApiErrorMessage(result.error, t.errors) });
       return;
     }
     if (result.data.participant) dispatch(completeLogin(result.data.participant));
@@ -71,18 +74,16 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
               <h2 id={titleId} className="text-[17px] leading-[21px] font-semibold text-[#21181c]">
-                Get your offer link
+                {t.login.title}
               </h2>
-              <p className="text-xs leading-[1.4] text-[#5d5358]">
-                Enter your mobile number to generate your personal offer link.
-              </p>
+              <p className="text-xs leading-[1.4] text-[#5d5358]">{t.login.subtitle}</p>
             </div>
           </div>
 
           {/* Mobile input */}
           <div>
             <label htmlFor={phoneId} className="sr-only">
-              Mobile number
+              {t.login.mobileNumber}
             </label>
             <div
               className={cn(
@@ -132,7 +133,7 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
             className="flex h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#e2136e] px-4 text-sm leading-[normal] font-bold text-white shadow-[0_6px_18px_-6px_rgb(74_25_48/0.08)] transition-colors hover:bg-[#c70f60] disabled:opacity-70"
           >
             {isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {isSubmitting ? "Getting your link…" : "Continue"}
+            {isSubmitting ? t.login.submitting : t.login.submit}
           </button>
 
           {/* Agreement */}
@@ -145,13 +146,13 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
                 id={termsId}
                 type="checkbox"
                 // The label also contains a button, so name the checkbox explicitly.
-                aria-label="I agree to the Terms & Conditions and Privacy Policy"
+                aria-label={t.login.agreeLabel}
                 className="peer sr-only"
                 {...register("acceptedTerms")}
               />
               <CheckCircle checked={accepted} />
               <span>
-                I agree to the{" "}
+                {t.login.agree.before}
                 <button
                   type="button"
                   className="font-semibold text-[#e2136e] underline"
@@ -161,9 +162,13 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
                     )
                   }
                 >
-                  Terms &amp; Conditions
-                </button>{" "}
-                and <span className="font-semibold text-[#e2136e] underline">Privacy Policy.</span>
+                  {t.terms.title}
+                </button>
+                {t.login.agree.between}
+                <span className="font-semibold text-[#e2136e] underline">
+                  {t.login.agree.privacy}
+                </span>
+                {t.login.agree.after}
               </span>
             </label>
             {errors.acceptedTerms && (
@@ -176,7 +181,7 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
 
         {/* Verification copy */}
         <p className="text-[10px] leading-[1.4] font-medium text-[#5d5358] italic">
-          Your number is only used to generate your personal sharing link.
+          {t.login.note}
         </p>
       </form>
     </div>

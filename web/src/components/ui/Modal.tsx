@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { openDialog } from "@/lib/dialog";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 interface ModalProps {
   open: boolean;
@@ -60,11 +61,12 @@ export function ModalCloseButton({
   onClick: () => void;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="Close"
+      aria-label={t.modal.close}
       className={cn(
         "absolute -top-[35px] right-0 z-10 box-border flex size-[29px] items-center justify-center gap-2.5 rounded-[40px] bg-white p-1 focus-visible:ring-2 focus-visible:ring-[#e2136e] focus-visible:outline-none",
         className,
