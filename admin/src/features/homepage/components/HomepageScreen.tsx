@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- uploaded images come from the API/CDN host */
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Trash2, X } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SectionCard } from "@/components/ui/Card";
@@ -16,7 +16,9 @@ import { cn } from "@/lib/cn";
 import {
   useAddHeroImageMutation,
   useGetHomepageQuery,
+  useRemoveHeroImageBanglaMutation,
   useRemoveHeroImageMutation,
+  useSetHeroImageBanglaMutation,
   useUpdateHomepageMutation,
   type Homepage,
 } from "../api/homepageApi";
@@ -44,7 +46,8 @@ async function checkBanner(file: File): Promise<string | null> {
 
 /**
  * Admin "Homepage": the banner images at the top of the offer site (they replace the
- * built-in "Share Offers, Win Prizes" card; two or more become a slideshow) and the
+ * built-in "Share Offers, Win Prizes" card; two or more become a slideshow), each
+ * with an optional Bangla version for the site's Bangla mode, and the
  * "people sharing today" count. Changes are saved as soon as they're made.
  */
 export function HomepageScreen() {
@@ -55,6 +58,10 @@ export function HomepageScreen() {
   const [addImage] = useAddHeroImageMutation();
   const [removeImage, { isLoading: removing }] = useRemoveHeroImageMutation();
   const [updateHomepage] = useUpdateHomepageMutation();
+  const [setBangla] = useSetHeroImageBanglaMutation();
+  const [removeBangla] = useRemoveHeroImageBanglaMutation();
+  /** Banner whose Bangla version is being uploaded or removed. */
+  const [banglaBusyId, setBanglaBusyId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(0);
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
@@ -87,6 +94,24 @@ export function HomepageScreen() {
     const [moved] = ids.splice(index, 1);
     ids.splice(index + step, 0, moved!);
     void save({ imageIds: ids }, "Order saved");
+  };
+
+  const uploadBangla = async (id: string, file: File) => {
+    const problem = await checkBanner(file);
+    if (problem) return toast.error(`${file.name}: ${problem}`);
+    setBanglaBusyId(id);
+    const result = await setBangla({ id, file });
+    setBanglaBusyId(null);
+    if (result.error) toast.error(getApiErrorMessage(result.error));
+    else toast.success("Bangla banner saved");
+  };
+
+  const clearBangla = async (id: string) => {
+    setBanglaBusyId(id);
+    const result = await removeBangla(id);
+    setBanglaBusyId(null);
+    if (result.error) toast.error(getApiErrorMessage(result.error));
+    else toast.success("Bangla banner removed");
   };
 
   const remove = async () => {
@@ -136,6 +161,9 @@ export function HomepageScreen() {
                   isLast={i === images.length - 1}
                   onMove={(step) => move(i, step)}
                   onRemove={() => setConfirmId(image.id)}
+                  banglaBusy={banglaBusyId === image.id}
+                  onBanglaFile={(file) => void uploadBangla(image.id, file)}
+                  onBanglaRemove={() => void clearBangla(image.id)}
                 />
               ))}
               {canEdit && images.length < MAX_IMAGES && (
@@ -174,7 +202,7 @@ export function HomepageScreen() {
       <ConfirmDialog
         open={confirmId !== null}
         title="Remove this banner?"
-        description="It disappears from the offer site straight away."
+        description="It disappears from the offer site straight away, together with its Bangla version."
         confirmLabel="Remove"
         destructive
         busy={removing}
@@ -201,6 +229,9 @@ function BannerRow({
   isLast,
   onMove,
   onRemove,
+  banglaBusy,
+  onBanglaFile,
+  onBanglaRemove,
 }: {
   image: Homepage["heroImages"][number];
   position: number;
@@ -209,51 +240,118 @@ function BannerRow({
   isLast: boolean;
   onMove: (step: -1 | 1) => void;
   onRemove: () => void;
+  banglaBusy: boolean;
+  onBanglaFile: (file: File) => void;
+  onBanglaRemove: () => void;
 }) {
+  const banglaInput = useRef<HTMLInputElement>(null);
   const iconButton =
     "border-line grid size-8 place-items-center rounded-lg border bg-white hover:bg-canvas disabled:opacity-40";
+  const textButton = "text-[13px] font-semibold text-[#e2136e] hover:underline disabled:opacity-50";
   return (
-    <div className="border-line flex items-center gap-4 rounded-2xl border p-3">
-      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#fce7f0] text-xs font-bold text-[#e2136e]">
-        {position}
-      </span>
-      <img
-        src={image.url}
-        alt={`Banner ${position}`}
-        className="h-20 max-w-[60%] min-w-0 flex-1 rounded-xl object-cover"
-        style={{ aspectRatio: `${image.width} / ${image.height}` }}
-      />
-      <span className="text-subtle hidden text-xs sm:block">
-        {image.width} × {image.height}
-      </span>
-      {canEdit && (
-        <div className="ml-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            className={iconButton}
-            disabled={isFirst}
-            onClick={() => onMove(-1)}
-            aria-label={`Move banner ${position} up`}
-          >
-            <ArrowUp className="size-4" />
-          </button>
-          <button
-            type="button"
-            className={iconButton}
-            disabled={isLast}
-            onClick={() => onMove(1)}
-            aria-label={`Move banner ${position} down`}
-          >
-            <ArrowDown className="size-4" />
-          </button>
-          <button
-            type="button"
-            className={cn(iconButton, "text-red-600")}
-            onClick={onRemove}
-            aria-label={`Remove banner ${position}`}
-          >
-            <Trash2 className="size-4" />
-          </button>
+    <div className="border-line flex flex-col gap-3 rounded-2xl border p-3">
+      <div className="flex items-center gap-4">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#fce7f0] text-xs font-bold text-[#e2136e]">
+          {position}
+        </span>
+        <img
+          src={image.url}
+          alt={`Banner ${position}`}
+          className="h-20 max-w-[60%] min-w-0 flex-1 rounded-xl object-cover"
+          style={{ aspectRatio: `${image.width} / ${image.height}` }}
+        />
+        <span className="text-subtle hidden text-xs sm:block">
+          {image.width} × {image.height}
+        </span>
+        {canEdit && (
+          <div className="ml-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              className={iconButton}
+              disabled={isFirst}
+              onClick={() => onMove(-1)}
+              aria-label={`Move banner ${position} up`}
+            >
+              <ArrowUp className="size-4" />
+            </button>
+            <button
+              type="button"
+              className={iconButton}
+              disabled={isLast}
+              onClick={() => onMove(1)}
+              aria-label={`Move banner ${position} down`}
+            >
+              <ArrowDown className="size-4" />
+            </button>
+            <button
+              type="button"
+              className={cn(iconButton, "text-red-600")}
+              onClick={onRemove}
+              aria-label={`Remove banner ${position}`}
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Optional Bangla version of this banner, shown in its place in Bangla mode. */}
+      {(canEdit || image.bn) && (
+        <div className="border-line flex items-center gap-3 border-t pt-3 pl-11 leading-[normal]">
+          {image.bn && (
+            <img
+              src={image.bn.url}
+              alt={`Bangla version of banner ${position}`}
+              className="h-12 max-w-[40%] min-w-0 rounded-lg object-cover"
+              style={{ aspectRatio: `${image.bn.width} / ${image.bn.height}` }}
+            />
+          )}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="text-ink text-[13px] font-semibold">
+              Bangla version <span className="text-subtle font-medium">· optional</span>
+            </p>
+            <p className="text-subtle text-xs">
+              {image.bn
+                ? `${image.bn.width} × ${image.bn.height} · shown when the site is in বাংলা`
+                : "None: this banner is also shown when the site is in বাংলা."}
+            </p>
+          </div>
+          {canEdit && (
+            <div className="ml-auto flex shrink-0 items-center gap-3">
+              {banglaBusy && <Spinner />}
+              <button
+                type="button"
+                className={textButton}
+                disabled={banglaBusy}
+                onClick={() => banglaInput.current?.click()}
+                aria-label={`${image.bn ? "Replace" : "Add"} the Bangla version of banner ${position}`}
+              >
+                {image.bn ? "Replace" : "Add Bangla image"}
+              </button>
+              {image.bn && (
+                <button
+                  type="button"
+                  className={cn(iconButton, "text-red-600")}
+                  disabled={banglaBusy}
+                  onClick={onBanglaRemove}
+                  aria-label={`Remove the Bangla version of banner ${position}`}
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+              <input
+                ref={banglaInput}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onBanglaFile(file);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

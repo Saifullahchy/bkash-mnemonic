@@ -1,3 +1,5 @@
+import { localized, type Locale } from "../../core/i18n/locale.js";
+import { validUntilLabel } from "../../core/utils/time.js";
 import type { CampaignLifecycle } from "./campaign.domain.js";
 import type { CampaignRecord } from "./campaign.model.js";
 
@@ -37,33 +39,52 @@ export interface PublicOfferDto {
 }
 
 export const DEFAULT_PRIZE_HEADLINE = "You could win an";
+const DEFAULT_PRIZE_HEADLINE_BN = "আপনি জিততে পারেন";
 
+/**
+ * Bangla validity label: the one the admin wrote, else the Bangla form of an
+ * auto-generated "Valid until …", else the admin's own default-language label.
+ */
+function banglaValidityLabel(campaign: CampaignRecord): string {
+  const { validityLabel, endAt } = campaign.schedule;
+  if (campaign.bn?.validityLabel) return campaign.bn.validityLabel;
+  return validityLabel === validUntilLabel(endAt) ? validUntilLabel(endAt, "bn") : validityLabel;
+}
+
+/**
+ * Texts come in the asked language where a Bangla version was entered, and in
+ * the default language otherwise, so callers never choose between the two.
+ */
 export function toPublicOfferDto(
   campaign: CampaignRecord,
   status: PublicOfferDto["status"],
+  locale: Locale = "en",
 ): PublicOfferDto {
+  const bn = campaign.bn;
+  const headline = localized(locale, campaign.reward.headline, bn?.rewardHeadline);
   return {
     id: campaign._id.toString(),
     slug: campaign.slug,
     merchantName: campaign.merchantName,
-    title: campaign.name,
-    subtitle: campaign.offerTitle,
-    description: campaign.description,
+    title: localized(locale, campaign.name, bn?.name),
+    subtitle: localized(locale, campaign.offerTitle, bn?.offerTitle),
+    description: localized(locale, campaign.description, bn?.description),
     bannerUrl: campaign.media.bannerUrl ?? null,
     logoUrl: campaign.media.logoUrl ?? null,
-    validityLabel: campaign.schedule.validityLabel,
+    validityLabel:
+      locale === "bn" ? banglaValidityLabel(campaign) : campaign.schedule.validityLabel,
     startAt: campaign.schedule.startAt.toISOString(),
     endAt: campaign.schedule.endAt.toISOString(),
     status,
     reward: {
-      title: campaign.reward.title,
-      headline: campaign.reward.headline || DEFAULT_PRIZE_HEADLINE,
+      title: localized(locale, campaign.reward.title, bn?.rewardTitle),
+      headline: headline || (locale === "bn" ? DEFAULT_PRIZE_HEADLINE_BN : DEFAULT_PRIZE_HEADLINE),
       rank: 1,
       bannerImageUrl: campaign.reward.bannerImageUrl ?? null,
       tileImageUrl: campaign.reward.tileImageUrl ?? campaign.reward.imageUrl ?? null,
     },
     totalOpens: campaign.stats.opens,
-    termsHtml: campaign.termsHtml || null,
+    termsHtml: localized(locale, campaign.termsHtml, bn?.termsHtml) || null,
     offerFinderUrl: campaign.offerFinderUrl || null,
   };
 }

@@ -13,3 +13,13 @@ export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export function hasLocale(value: string | undefined): value is Locale {
   return (LOCALES as readonly string[]).includes(value ?? "");
 }
+
+/**
+ * Adds the language to an API path, so campaigns, terms and banners entered in the
+ * admin panel come back in the page's language (the API falls back to the default
+ * text where no Bangla version exists). The default language keeps the plain path.
+ */
+export function withLocale(path: string, locale: Locale): string {
+  if (locale === DEFAULT_LOCALE) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}lang=${locale}`;
+}

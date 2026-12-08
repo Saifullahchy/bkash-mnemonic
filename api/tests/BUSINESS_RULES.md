@@ -95,3 +95,12 @@ File names are under `tests/`; "journeys" means `integration/businessJourneys.te
 | Rate limits per IP/phone/admin, shared across API instances (Redis); still serving if Redis is down. | `integration/app.test.ts`, `integration/hardening.test.ts` |
 | CORS only for the configured sites; security headers; safe errors with request ids.                  | `integration/app.test.ts`                                  |
 | Production refuses unsafe settings (http origins, shared secrets, disabled rate limits).             | `unit/config.test.ts`                                      |
+
+## 10. Bangla content
+
+| Rule                                                                                                                   | Test                                                     |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `?lang=bn` returns the Bangla campaign, terms and banner content; each field without one falls back to the default.    | `integration/banglaContent.test.ts`                      |
+| Content saved before Bangla fields existed keeps working in both languages.                                            | `integration/banglaContent.test.ts`                      |
+| An auto-generated "Valid until …" label is shown in Bangla ("৩০ নভেম্বর পর্যন্ত বৈধ"); a custom label is kept as written. | `unit/core.test.ts`, `integration/banglaContent.test.ts` |
+| Removing or replacing a banner's Bangla image deletes its file.                                                        | `integration/banglaContent.test.ts`                      |

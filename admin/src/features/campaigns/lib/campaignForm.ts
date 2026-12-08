@@ -51,6 +51,14 @@ export const campaignFormSchema = z
     maxLinksPerDevice: cap("Links per device", 100),
     maxOpensPerSubnetPerHour: cap("Opens per network", 10_000),
     maxOpensPerLinkPer10Min: cap("Opens per 10 minutes", 100_000),
+    // Bangla versions: all optional, same limits as the fields they translate.
+    bnName: z.string().trim().max(80, "Campaign name must be at most 80 characters"),
+    bnOfferTitle: z.string().trim().max(120, "Offer title must be at most 120 characters"),
+    bnDescription: z.string().trim().max(600, "Description must be at most 600 characters"),
+    bnRewardTitle: z.string().trim().max(80, "Reward title must be at most 80 characters"),
+    bnPrizeHeadline: z.string().trim().max(40, "Keep the headline under 40 characters"),
+    bnValidityLabel: z.string().trim().max(40, "Keep the label under 40 characters"),
+    bnTermsHtml: z.string().max(30_000, "Terms are too long"),
   })
   // Dates are inclusive whole days, so a one-day campaign (start = end) is valid.
   .refine((v) => !v.startDate || !v.endDate || v.endDate >= v.startDate, {
@@ -81,6 +89,13 @@ export const emptyCampaignForm = (): CampaignFormValues => ({
   maxLinksPerDevice: 3,
   maxOpensPerSubnetPerHour: 5,
   maxOpensPerLinkPer10Min: 50,
+  bnName: "",
+  bnOfferTitle: "",
+  bnDescription: "",
+  bnRewardTitle: "",
+  bnPrizeHeadline: "",
+  bnValidityLabel: "",
+  bnTermsHtml: "",
 });
 
 export function campaignToForm(c: AdminCampaign): CampaignFormValues {
@@ -106,11 +121,43 @@ export function campaignToForm(c: AdminCampaign): CampaignFormValues {
     showOnHome: c.settings.showOnHome,
     countLinkOpens: c.settings.countLinkOpens,
     ...c.settings.antiAbuse,
+    bnName: c.bn?.name ?? "",
+    bnOfferTitle: c.bn?.offerTitle ?? "",
+    bnDescription: c.bn?.description ?? "",
+    bnRewardTitle: c.bn?.rewardTitle ?? "",
+    bnPrizeHeadline: c.bn?.rewardHeadline ?? "",
+    bnValidityLabel: c.bn?.validityLabel ?? "",
+    bnTermsHtml: c.bn?.termsHtml ?? "",
   };
 }
 
 /** Shown above the prize when the campaign has no headline of its own (same as the API). */
 export const DEFAULT_PRIZE_HEADLINE = "You could win an";
+export const DEFAULT_PRIZE_HEADLINE_BN = "আপনি জিততে পারেন";
+
+const MONTHS_BN = [
+  "জানুয়ারি",
+  "ফেব্রুয়ারি",
+  "মার্চ",
+  "এপ্রিল",
+  "মে",
+  "জুন",
+  "জুলাই",
+  "আগস্ট",
+  "সেপ্টেম্বর",
+  "অক্টোবর",
+  "নভেম্বর",
+  "ডিসেম্বর",
+];
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+
+/** Same as the API's Bangla form of an automatic label: "2026-11-30" → "৩০ নভেম্বর পর্যন্ত বৈধ". */
+export function autoValidityLabelBn(endDate: string): string {
+  const [, month, day] = endDate.split("-").map(Number);
+  if (!month || !day) return "";
+  const digits = String(day).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+  return `${digits} ${MONTHS_BN[month - 1] ?? ""} পর্যন্ত বৈধ`;
+}
 
 export function autoValidityLabel(endDate: string): string {
   return endDate ? `Valid until ${inputToDayMonth(endDate)}` : "";
@@ -125,6 +172,15 @@ export function formToInput(v: CampaignFormValues): CampaignInput {
     description: v.description,
     offerFinderUrl: v.offerFinderUrl,
     termsHtml: v.termsHtml,
+    bn: {
+      name: v.bnName,
+      offerTitle: v.bnOfferTitle,
+      description: v.bnDescription,
+      rewardTitle: v.bnRewardTitle,
+      rewardHeadline: v.bnPrizeHeadline,
+      validityLabel: v.bnValidityLabel,
+      termsHtml: v.bnTermsHtml,
+    },
     reward: {
       title: v.rewardTitle,
       headline: v.prizeHeadline,

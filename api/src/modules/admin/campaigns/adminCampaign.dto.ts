@@ -1,5 +1,5 @@
 import { getCampaignLifecycle, type CampaignLifecycle } from "../../campaign/campaign.domain.js";
-import type { Campaign, CampaignRecord } from "../../campaign/campaign.model.js";
+import type { Campaign, CampaignBangla, CampaignRecord } from "../../campaign/campaign.model.js";
 
 /** "Publishing" checklist from the New Campaign design. */
 export interface PublishReadiness {
@@ -55,6 +55,8 @@ export interface AdminCampaignDto {
   reward: Campaign["reward"];
   termsHtml: string;
   offerFinderUrl: string;
+  /** Bangla versions of the site texts; "" = not translated. */
+  bn: CampaignBangla;
   schedule: { startAt: string; endAt: string; validityLabel: string };
   media: Campaign["media"];
   settings: Campaign["settings"];
@@ -91,6 +93,15 @@ export function toAdminCampaignDto(c: CampaignRecord, now: Date): AdminCampaignD
     },
     termsHtml: c.termsHtml ?? "",
     offerFinderUrl: c.offerFinderUrl ?? "",
+    bn: {
+      name: c.bn?.name ?? "",
+      offerTitle: c.bn?.offerTitle ?? "",
+      description: c.bn?.description ?? "",
+      rewardTitle: c.bn?.rewardTitle ?? "",
+      rewardHeadline: c.bn?.rewardHeadline ?? "",
+      validityLabel: c.bn?.validityLabel ?? "",
+      termsHtml: c.bn?.termsHtml ?? "",
+    },
     schedule: {
       startAt: c.schedule.startAt.toISOString(),
       endAt: c.schedule.endAt.toISOString(),

@@ -5,9 +5,10 @@ import {
   sanitizeRichText,
   sectionsToHtml,
 } from "../../core/security/htmlSanitizer.js";
+import { localized, type Locale } from "../../core/i18n/locale.js";
 import type { Clock } from "../../core/utils/clock.js";
 import type { ActivityActor, ActivityService } from "../activity/activity.service.js";
-import type { ContentVersion } from "./content.model.js";
+import type { ContentBangla, ContentVersion } from "./content.model.js";
 import type { ContentRepository } from "./content.repository.js";
 
 export interface TermsDto {
@@ -20,6 +21,8 @@ export interface TermsDto {
 }
 
 export interface TermsAdminDto extends TermsDto {
+  /** Bangla version; "" = not translated (the site shows the default text). */
+  bn: ContentBangla;
   updatedByName: string | null;
   restoredFrom: number | null;
   history: { version: number; title: string; savedAt: string; updatedByName: string | null }[];
@@ -29,6 +32,7 @@ export interface TermsInput {
   title: string;
   summary: string;
   html: string;
+  bn?: Partial<ContentBangla>;
   /** Version the admin started editing from (conflict detection). */
   baseVersion: number | null;
 }
@@ -45,6 +49,12 @@ export class ContentConflictError extends AppError {
 
 const htmlOf = (v: ContentVersion) => v.html || sectionsToHtml(v.sections ?? []);
 
+/** Sanitised rich text; an editor's empty paragraph counts as nothing written. */
+function cleanOptionalHtml(html: string | undefined): string {
+  const clean = sanitizeRichText(html ?? "");
+  return richTextToPlain(clean) ? clean : "";
+}
+
 export class ContentService {
   constructor(
     private readonly content: ContentRepository,
@@ -52,14 +62,15 @@ export class ContentService {
     private readonly clock: Clock,
   ) {}
 
-  async getTerms(): Promise<TermsDto> {
+  /** Each text in the asked language where a Bangla version exists, else the default one. */
+  async getTerms(locale: Locale = "en"): Promise<TermsDto> {
     const record = await this.content.findByKey("terms");
     if (!record) throw new NotFoundError("Terms & Conditions");
-    const { title, summary, version, savedAt } = record.current;
+    const { title, summary, version, savedAt, bn } = record.current;
     return {
-      title,
-      summary,
-      html: htmlOf(record.current),
+      title: localized(locale, title, bn?.title),
+      summary: localized(locale, summary, bn?.summary),
+      html: localized(locale, htmlOf(record.current), bn?.html),
       version,
       updatedAt: savedAt.toISOString(),
     };
@@ -74,6 +85,7 @@ export class ContentService {
       title: c.title,
       summary: c.summary,
       html: htmlOf(c),
+      bn: { title: c.bn?.title ?? "", summary: c.bn?.summary ?? "", html: c.bn?.html ?? "" },
       version: c.version,
       updatedAt: c.savedAt.toISOString(),
       updatedByName: c.updatedByName ?? null,
@@ -98,7 +110,17 @@ export class ContentService {
       ]);
     }
     return this.publishVersion(
-      { title: input.title, summary: input.summary, html, restoredFrom: null },
+      {
+        title: input.title,
+        summary: input.summary,
+        html,
+        bn: {
+          title: input.bn?.title ?? "",
+          summary: input.bn?.summary ?? "",
+          html: cleanOptionalHtml(input.bn?.html),
+        },
+        restoredFrom: null,
+      },
       input.baseVersion,
       actor,
     );
@@ -130,7 +152,7 @@ export class ContentService {
   }
 
   private async publishVersion(
-    data: Pick<ContentVersion, "title" | "summary" | "html" | "restoredFrom">,
+    data: Pick<ContentVersion, "title" | "summary" | "html" | "bn" | "restoredFrom">,
     baseVersion: number | null,
     actor: ActivityActor & { id: string },
   ): Promise<TermsAdminDto> {

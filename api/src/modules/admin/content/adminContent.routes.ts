@@ -16,6 +16,16 @@ export const saveTermsSchema = {
         .min(1, "Home page summary is required")
         .max(160, "Keep the summary under 160 characters"),
       html: z.string().max(50_000, "Terms are too long"),
+      /** Optional Bangla version; an empty field shows the default text on the site. */
+      bn: z
+        .object({
+          title: z.string().trim().max(120),
+          summary: z.string().trim().max(160, "Keep the Bangla summary under 160 characters"),
+          html: z.string().max(50_000, "Bangla terms are too long"),
+        })
+        .partial()
+        .strict()
+        .optional(),
       baseVersion: z.number().int().min(1).nullable(),
     })
     .strict(),

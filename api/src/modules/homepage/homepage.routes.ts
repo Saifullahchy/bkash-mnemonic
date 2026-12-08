@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
+import { localeOf } from "../../core/i18n/locale.js";
 import { objectIdSchema } from "../../core/http/schemas.js";
 import { sendSuccess } from "../../core/http/apiResponse.js";
 import { setNoStore, setPublicCache } from "../../core/http/cache.js";
@@ -25,14 +26,14 @@ export class HomepageController {
   constructor(private readonly service: HomepageService) {}
 
   /** Public: GET /v1/content/homepage */
-  getPublic = async (_req: Request, res: Response): Promise<void> => {
+  getPublic = async (req: Request, res: Response): Promise<void> => {
     setPublicCache(res, 60);
-    sendSuccess(res, await this.service.get());
+    sendSuccess(res, await this.service.get(localeOf(req)));
   };
 
   getAdmin = async (_req: Request, res: Response): Promise<void> => {
     setNoStore(res);
-    sendSuccess(res, await this.service.get());
+    sendSuccess(res, await this.service.getForAdmin());
   };
 
   addImage = async (req: Request, res: Response): Promise<void> => {
@@ -42,6 +43,16 @@ export class HomepageController {
   removeImage = async (req: Request, res: Response): Promise<void> => {
     const { params } = validated(req, heroImageIdSchema);
     sendSuccess(res, await this.service.removeImage(params.id));
+  };
+
+  setBanglaImage = async (req: Request, res: Response): Promise<void> => {
+    const { params } = validated(req, heroImageIdSchema);
+    sendSuccess(res, await this.service.setBanglaImage(params.id, req.file));
+  };
+
+  removeBanglaImage = async (req: Request, res: Response): Promise<void> => {
+    const { params } = validated(req, heroImageIdSchema);
+    sendSuccess(res, await this.service.removeBanglaImage(params.id));
   };
 
   update = async (req: Request, res: Response): Promise<void> => {
@@ -66,5 +77,19 @@ export function createAdminHomepageRouter(
     controller.addImage,
   );
   router.delete("/images/:id", canWrite, validate(heroImageIdSchema), controller.removeImage);
+  // A banner's optional Bangla version, shown in its place when the site is in Bangla.
+  router.put(
+    "/images/:id/bn",
+    canWrite,
+    validate(heroImageIdSchema),
+    singleImageUpload(HERO_IMAGE_RULES.maxBytes),
+    controller.setBanglaImage,
+  );
+  router.delete(
+    "/images/:id/bn",
+    canWrite,
+    validate(heroImageIdSchema),
+    controller.removeBanglaImage,
+  );
   return router;
 }

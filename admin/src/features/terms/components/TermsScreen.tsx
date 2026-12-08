@@ -34,12 +34,15 @@ interface Draft {
   title: string;
   summary: string;
   html: string;
+  /** Optional Bangla version, shown when the offer site is switched to Bangla. */
+  bn: { title: string; summary: string; html: string };
 }
 
 const fromTerms = (t: AdminTerms | null): Draft => ({
   title: t?.title ?? "Terms & Conditions",
   summary: t?.summary ?? "",
   html: t?.html ?? "",
+  bn: { title: t?.bn?.title ?? "", summary: t?.bn?.summary ?? "", html: t?.bn?.html ?? "" },
 });
 
 export function TermsScreen() {
@@ -59,7 +62,7 @@ export function TermsScreen() {
 
 function TermsEditorForm({ terms, onReload }: { terms: AdminTerms | null; onReload: () => void }) {
   const toast = useToast();
-  const ids = { title: useId(), summary: useId() };
+  const ids = { title: useId(), summary: useId(), bnTitle: useId(), bnSummary: useId() };
   const { data: me } = useMeQuery();
   const canEdit = me?.role === "admin";
   const [save, { isLoading: saving }] = useSaveTermsMutation();
@@ -75,10 +78,17 @@ function TermsEditorForm({ terms, onReload }: { terms: AdminTerms | null; onRelo
 
   // TipTap normalises HTML on load, so compare against what the editor produced first.
   const [baselineHtml, setBaselineHtml] = useState<string | null>(null);
+  const [bnBaselineHtml, setBnBaselineHtml] = useState<string | null>(null);
+  const [bnStats, setBnStats] = useState({ words: 0, characters: 0 });
+  const setBn = (patch: Partial<Draft["bn"]>) =>
+    setDraft((d) => ({ ...d, bn: { ...d.bn, ...patch } }));
   const dirty =
     draft.title !== initial.title ||
     draft.summary !== initial.summary ||
-    (baselineHtml !== null && draft.html !== baselineHtml);
+    draft.bn.title !== initial.bn.title ||
+    draft.bn.summary !== initial.bn.summary ||
+    (baselineHtml !== null && draft.html !== baselineHtml) ||
+    (bnBaselineHtml !== null && draft.bn.html !== bnBaselineHtml);
 
   useEffect(() => {
     if (!dirty) return;
@@ -93,16 +103,23 @@ function TermsEditorForm({ terms, onReload }: { terms: AdminTerms | null; onRelo
   }, [previewOpen]);
 
   const summaryTooLong = draft.summary.length > SUMMARY_MAX;
+  const bnSummaryTooLong = draft.bn.summary.length > SUMMARY_MAX;
   const canSave =
     canEdit &&
     dirty &&
     !summaryTooLong &&
+    !bnSummaryTooLong &&
     draft.title.trim() &&
     draft.summary.trim() &&
     stats.words > 0;
 
   const onSave = async () => {
-    const result = await save({ ...draft, baseVersion: terms?.version ?? null });
+    const result = await save({
+      ...draft,
+      // An editor with only an empty paragraph means "no Bangla terms".
+      bn: { ...draft.bn, html: bnStats.characters ? draft.bn.html : "" },
+      baseVersion: terms?.version ?? null,
+    });
     if ("error" in result) {
       if (getApiErrorCode(result.error) === "CONTENT_CONFLICT") {
         toast.error(
@@ -135,78 +152,160 @@ function TermsEditorForm({ terms, onReload }: { terms: AdminTerms | null; onRelo
       />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_372px]">
-        {/* Figma "Editor card" (240:582): 24px padding, 22px between fields. */}
-        <Card className="flex flex-col gap-[22px] p-6">
-          <Field label="Pop-up title" htmlFor={ids.title}>
-            <Input
-              id={ids.title}
-              value={draft.title}
-              disabled={!canEdit}
-              maxLength={120}
-              onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-            />
-          </Field>
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* Figma "Editor card" (240:582): 24px padding, 22px between fields. */}
+          <Card className="flex flex-col gap-[22px] p-6">
+            <Field label="Pop-up title" htmlFor={ids.title}>
+              <Input
+                id={ids.title}
+                value={draft.title}
+                disabled={!canEdit}
+                maxLength={120}
+                onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
+              />
+            </Field>
 
-          <Field
-            label="Home page summary"
-            htmlFor={ids.summary}
-            aside={
-              <span
-                className={cn(
-                  "text-xs leading-[normal] font-medium tabular-nums",
-                  summaryTooLong ? "font-semibold text-red-600" : "text-subtle",
-                )}
-              >
-                {draft.summary.length} / {SUMMARY_MAX}
-              </span>
-            }
-            hint="Shown under “Terms & Conditions” at the bottom of the home page."
-            error={summaryTooLong ? `Keep it under ${SUMMARY_MAX} characters` : undefined}
-          >
-            <Textarea
-              id={ids.summary}
-              rows={2}
-              className="min-h-[44px]"
-              value={draft.summary}
-              disabled={!canEdit}
-              onChange={(e) => setDraft((d) => ({ ...d, summary: e.target.value }))}
-            />
-          </Field>
-
-          <Field
-            label="Pop-up content"
-            aside={
-              <span className="text-subtle text-xs leading-[normal] font-medium">Rich text</span>
-            }
-          >
-            <RichTextEditor
-              label="Pop-up content"
-              resetKey={terms?.version ?? 0}
-              value={initial.html}
-              disabled={!canEdit}
-              onChange={(html, s) => {
-                setBaselineHtml((b) => b ?? html);
-                setDraft((d) => ({ ...d, html }));
-                setStats(s);
-              }}
-              footer={
-                <>
-                  <span>
-                    {formatCount(stats.words)} words · {formatCount(stats.characters)} characters
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    {icon("clock", 14)}
-                    {dirty
-                      ? "Unsaved changes"
-                      : terms
-                        ? `Last saved ${fmt(terms.updatedAt)}`
-                        : "Not published yet"}
-                  </span>
-                </>
+            <Field
+              label="Home page summary"
+              htmlFor={ids.summary}
+              aside={
+                <span
+                  className={cn(
+                    "text-xs leading-[normal] font-medium tabular-nums",
+                    summaryTooLong ? "font-semibold text-red-600" : "text-subtle",
+                  )}
+                >
+                  {draft.summary.length} / {SUMMARY_MAX}
+                </span>
               }
-            />
-          </Field>
-        </Card>
+              hint="Shown under “Terms & Conditions” at the bottom of the home page."
+              error={summaryTooLong ? `Keep it under ${SUMMARY_MAX} characters` : undefined}
+            >
+              <Textarea
+                id={ids.summary}
+                rows={2}
+                className="min-h-[44px]"
+                value={draft.summary}
+                disabled={!canEdit}
+                onChange={(e) => setDraft((d) => ({ ...d, summary: e.target.value }))}
+              />
+            </Field>
+
+            <Field
+              label="Pop-up content"
+              aside={
+                <span className="text-subtle text-xs leading-[normal] font-medium">Rich text</span>
+              }
+            >
+              <RichTextEditor
+                label="Pop-up content"
+                resetKey={terms?.version ?? 0}
+                value={initial.html}
+                disabled={!canEdit}
+                onChange={(html, s) => {
+                  setBaselineHtml((b) => b ?? html);
+                  setDraft((d) => ({ ...d, html }));
+                  setStats(s);
+                }}
+                footer={
+                  <>
+                    <span>
+                      {formatCount(stats.words)} words · {formatCount(stats.characters)} characters
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      {icon("clock", 14)}
+                      {dirty
+                        ? "Unsaved changes"
+                        : terms
+                          ? `Last saved ${fmt(terms.updatedAt)}`
+                          : "Not published yet"}
+                    </span>
+                  </>
+                }
+              />
+            </Field>
+          </Card>
+
+          {/* Not in the Figma file: the same three fields again for the site's Bangla mode. */}
+          <Card className="flex flex-col gap-[22px] p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-0.5 leading-[normal]">
+                <h2 className="text-ink text-base font-bold">Bangla version</h2>
+                <p className="text-subtle text-[13px]">
+                  Shown when a visitor switches the offer site to বাংলা. Leave any field empty to
+                  show the text above instead.
+                </p>
+              </div>
+              <span className="text-subtle bg-canvas shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
+                Optional
+              </span>
+            </div>
+
+            <Field label="Pop-up title (Bangla)" htmlFor={ids.bnTitle}>
+              <Input
+                id={ids.bnTitle}
+                lang="bn"
+                placeholder="শর্তাবলী"
+                value={draft.bn.title}
+                disabled={!canEdit}
+                maxLength={120}
+                onChange={(e) => setBn({ title: e.target.value })}
+              />
+            </Field>
+
+            <Field
+              label="Home page summary (Bangla)"
+              htmlFor={ids.bnSummary}
+              aside={
+                <span
+                  className={cn(
+                    "text-xs leading-[normal] font-medium tabular-nums",
+                    bnSummaryTooLong ? "font-semibold text-red-600" : "text-subtle",
+                  )}
+                >
+                  {draft.bn.summary.length} / {SUMMARY_MAX}
+                </span>
+              }
+              error={bnSummaryTooLong ? `Keep it under ${SUMMARY_MAX} characters` : undefined}
+            >
+              <Textarea
+                id={ids.bnSummary}
+                lang="bn"
+                rows={2}
+                className="min-h-[44px]"
+                value={draft.bn.summary}
+                disabled={!canEdit}
+                onChange={(e) => setBn({ summary: e.target.value })}
+              />
+            </Field>
+
+            <Field
+              label="Pop-up content (Bangla)"
+              aside={
+                <span className="text-subtle text-xs leading-[normal] font-medium">Rich text</span>
+              }
+            >
+              <RichTextEditor
+                label="Pop-up content in Bangla"
+                resetKey={terms?.version ?? 0}
+                value={initial.bn.html}
+                disabled={!canEdit}
+                onChange={(html, s) => {
+                  setBnBaselineHtml((b) => b ?? html);
+                  setBn({ html });
+                  setBnStats(s);
+                }}
+                footer={
+                  <span>
+                    {bnStats.words > 0
+                      ? `${formatCount(bnStats.words)} words · ${formatCount(bnStats.characters)} characters`
+                      : "Empty: the content above is shown in Bangla mode"}
+                  </span>
+                }
+              />
+            </Field>
+          </Card>
+        </div>
 
         <aside className="flex flex-col gap-6 leading-[normal] xl:sticky xl:top-0">
           {/* Figma "Pop-up preview" (240:660) */}

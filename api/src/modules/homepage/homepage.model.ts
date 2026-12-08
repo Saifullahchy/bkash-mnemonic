@@ -1,10 +1,15 @@
 import { Schema, model, type Types } from "mongoose";
 
-export interface HeroImage {
-  _id: Types.ObjectId;
+export interface HeroImageFile {
   url: string;
   width: number;
   height: number;
+}
+
+export interface HeroImage extends HeroImageFile {
+  _id: Types.ObjectId;
+  /** The same banner with Bangla text, shown in its place in Bangla mode; unset → this one. */
+  bn?: HeroImageFile | null;
 }
 
 /**
@@ -31,6 +36,17 @@ const homepageSchema = new Schema<Homepage>(
           url: { type: String, required: true },
           width: { type: Number, required: true, min: 1 },
           height: { type: Number, required: true, min: 1 },
+          bn: {
+            type: new Schema<HeroImageFile>(
+              {
+                url: { type: String, required: true },
+                width: { type: Number, required: true, min: 1 },
+                height: { type: Number, required: true, min: 1 },
+              },
+              { _id: false },
+            ),
+            default: null,
+          },
         },
       ],
       default: [],
