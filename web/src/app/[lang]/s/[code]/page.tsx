@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { Container } from "@/components/layout/Container";
 import { getShareLanding } from "@/features/tracking/api/landingData";
 import { ShareLandingView } from "@/features/tracking/components/ShareLandingView";
+import { OG_IMAGE } from "@/lib/constants";
 import { getI18n } from "@/lib/i18n/server";
 
 /**
@@ -23,7 +24,8 @@ export async function generateMetadata({
 
   const { offer } = landing;
   const title = `${offer.title} — ${offer.subtitle}`;
-  const images = offer.bannerUrl ? [{ url: offer.bannerUrl, width: 686, height: 304 }] : [];
+  // An offer without its own banner falls back to the site-wide preview image.
+  const images = offer.bannerUrl ? [{ url: offer.bannerUrl, width: 686, height: 304 }] : [OG_IMAGE];
   return {
     title,
     description: offer.description || offer.subtitle,
