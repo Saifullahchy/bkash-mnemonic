@@ -58,6 +58,12 @@ opens from one browser on one link counted exactly once.
 | GET    | `/v1/stats/public`  | `peopleSharingToday` (Asia/Dhaka day, cached 60s) |
 | GET    | `/v1/content/terms` | Current Terms & Conditions                        |
 
+Languages: content entered in the admin panel can carry an optional Bangla version (campaign texts and
+terms under `bn`, site terms under `current.bn`, a Bangla image per homepage banner). The public GETs above,
+plus `/v1/content/homepage`, `/v1/share/:code` and `/v1/me/activity`, take `?lang=bn` and return each text in
+Bangla where one was entered and the default text otherwise; no `lang` (or any other value) means the default.
+It is a query parameter so each language is its own URL for browser/CDN caches.
+
 Admin API (`/v1/admin`, admin session cookie; changes need role `admin`): auth, campaigns CRUD + media,
 dashboard, campaign leaderboard + announce winners, participants (list/detail/disqualify/reinstate),
 share-link moderation (void opens, clear flag) and an on-demand suspicious-link scan

@@ -169,6 +169,7 @@ export class AdminCampaignService {
     const created = await this.campaigns.create({
       ...fields,
       termsHtml: cleanTerms(input.termsHtml),
+      bn: { ...input.bn, termsHtml: cleanTerms(input.bn?.termsHtml) },
       merchantId: merchant._id,
       merchantName: merchant.name,
       merchantCategory: merchant.category,
@@ -200,6 +201,7 @@ export class AdminCampaignService {
     const { merchantCategory, termsHtml, ...fields } = input;
     const set = toDotPaths(fields);
     if (termsHtml !== undefined) set.termsHtml = cleanTerms(termsHtml);
+    if (input.bn?.termsHtml !== undefined) set["bn.termsHtml"] = cleanTerms(input.bn.termsHtml);
     if (input.merchantName !== undefined || merchantCategory !== undefined) {
       Object.assign(set, await this.merchantFields(current, input.merchantName, merchantCategory));
     }

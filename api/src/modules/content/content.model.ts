@@ -8,6 +8,13 @@ export interface ContentSection {
   body: string;
 }
 
+/** Bangla version of the terms; empty fields fall back to the default text. */
+export interface ContentBangla {
+  title: string;
+  summary: string;
+  html: string;
+}
+
 export interface ContentVersion {
   version: number;
   title: string;
@@ -16,6 +23,8 @@ export interface ContentVersion {
   sections: ContentSection[];
   /** Sanitised rich-text HTML (core/security/htmlSanitizer.ts). */
   html: string;
+  /** Missing on versions saved before Bangla content existed. */
+  bn?: ContentBangla;
   /** Set when this version was created by restoring an older one. */
   restoredFrom: number | null;
   updatedBy: Types.ObjectId | null;
@@ -45,6 +54,11 @@ const contentVersionSchema = new Schema<ContentVersion>(
     summary: { type: String, required: true, trim: true, maxlength: 160 },
     sections: { type: [sectionSchema], default: [] },
     html: { type: String, default: "", maxlength: 50_000 },
+    bn: {
+      title: { type: String, default: "", trim: true, maxlength: 120 },
+      summary: { type: String, default: "", trim: true, maxlength: 160 },
+      html: { type: String, default: "", maxlength: 50_000 },
+    },
     restoredFrom: { type: Number, default: null },
     updatedBy: { type: Schema.Types.ObjectId, ref: "Admin", default: null },
     updatedByName: { type: String, default: null },

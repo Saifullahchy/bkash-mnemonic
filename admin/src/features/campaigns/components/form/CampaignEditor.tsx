@@ -33,6 +33,7 @@ import { LivePreview } from "./LivePreview";
 import { MediaDropzone } from "./MediaDropzone";
 import { PublishingCard } from "./PublishingCard";
 import {
+  BanglaSection,
   BasicInfoSection,
   CampaignTermsSection,
   RewardSection,
@@ -253,6 +254,7 @@ export function CampaignEditor({ campaign }: { campaign?: AdminCampaign }) {
               </div>
             </SectionCard>
             <CampaignTermsSection resetKey={campaign?.id ?? "new"} disabled={!canEdit} />
+            <BanglaSection resetKey={campaign?.id ?? "new"} disabled={!canEdit} />
             <SharingSection />
           </div>
 

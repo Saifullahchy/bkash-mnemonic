@@ -1,8 +1,15 @@
 import { baseApi } from "@/store/baseApi";
 
-/** Mirrors HomepageDto in offer-finder-api. */
+export interface HeroImageFile {
+  url: string;
+  width: number;
+  height: number;
+}
+
+/** Mirrors HomepageAdminDto in offer-finder-api. */
 export interface Homepage {
-  heroImages: { id: string; url: string; width: number; height: number }[];
+  /** `bn`: the same banner with Bangla text, shown in its place in Bangla mode. */
+  heroImages: (HeroImageFile & { id: string; bn: HeroImageFile | null })[];
   showPeopleSharing: boolean;
 }
 
@@ -32,6 +39,18 @@ export const homepageApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/admin/homepage/images/${id}`, method: "DELETE" }),
       invalidatesTags: ["Homepage"],
     }),
+    setHeroImageBangla: build.mutation<Homepage, { id: string; file: File }>({
+      query: ({ id, file }) => {
+        const form = new FormData();
+        form.append("file", file);
+        return { url: `/admin/homepage/images/${id}/bn`, method: "PUT", body: form };
+      },
+      invalidatesTags: ["Homepage"],
+    }),
+    removeHeroImageBangla: build.mutation<Homepage, string>({
+      query: (id) => ({ url: `/admin/homepage/images/${id}/bn`, method: "DELETE" }),
+      invalidatesTags: ["Homepage"],
+    }),
   }),
 });
 
@@ -40,4 +59,6 @@ export const {
   useUpdateHomepageMutation,
   useAddHeroImageMutation,
   useRemoveHeroImageMutation,
+  useSetHeroImageBanglaMutation,
+  useRemoveHeroImageBanglaMutation,
 } = homepageApi;

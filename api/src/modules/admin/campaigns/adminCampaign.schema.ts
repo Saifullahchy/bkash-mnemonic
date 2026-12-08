@@ -47,6 +47,17 @@ const offerFinderUrl = z
     "Enter a full link starting with https://",
   );
 
+/** Bangla versions of the site texts; "" clears one (the default text is shown instead). */
+const banglaFields = {
+  name: z.string().trim().max(80),
+  offerTitle: z.string().trim().max(120),
+  description: z.string().trim().max(600),
+  rewardTitle: z.string().trim().max(80),
+  rewardHeadline: z.string().trim().max(40),
+  validityLabel: z.string().trim().max(40),
+  termsHtml,
+};
+
 const startBeforeEnd = (s: { startAt?: Date; endAt?: Date }) =>
   !s.startAt || !s.endAt || s.endAt > s.startAt;
 
@@ -60,6 +71,7 @@ export const createCampaignSchema = {
       description: z.string().trim().max(600).optional(),
       termsHtml: termsHtml.optional(),
       offerFinderUrl: offerFinderUrl.optional(),
+      bn: z.object(banglaFields).partial().strict().optional(),
       reward: z.object(rewardFields).partial({
         headline: true,
         winnerSelection: true,
@@ -90,6 +102,7 @@ export const updateCampaignSchema = {
       description: z.string().trim().max(600),
       termsHtml,
       offerFinderUrl,
+      bn: z.object(banglaFields).partial().strict(),
       reward: z.object(rewardFields).partial().strict(),
       schedule: z
         .object(scheduleFields)

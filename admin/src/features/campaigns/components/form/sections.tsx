@@ -12,7 +12,9 @@ import { env } from "@/lib/env";
 import { RichTextEditor } from "@/features/terms/components/RichTextEditor";
 import {
   autoValidityLabel,
+  autoValidityLabelBn,
   DEFAULT_PRIZE_HEADLINE,
+  DEFAULT_PRIZE_HEADLINE_BN,
   type CampaignFormValues,
 } from "../../lib/campaignForm";
 import { merchantNameKey, type Merchant } from "../../types";
@@ -439,5 +441,158 @@ export function CampaignTermsSection({
         )}
       />
     </SectionCard>
+  );
+}
+
+/**
+ * Optional Bangla versions of the texts above, shown when a visitor switches the
+ * offer site to Bangla. Anything left empty shows the default text there too.
+ */
+export function BanglaSection({
+  resetKey,
+  disabled,
+}: {
+  /** Changes when a different campaign is loaded, to reset the editor. */
+  resetKey: string;
+  disabled?: boolean;
+}) {
+  const {
+    register,
+    control,
+    formState: { errors },
+  } = useForm();
+  const id = useId();
+  const [name, offerTitle, rewardTitle, endDate, validityLabel] = useWatch({
+    control,
+    name: ["name", "offerTitle", "rewardTitle", "endDate", "validityLabel"],
+  });
+  // Without a Bangla label, only an automatic "Valid until …" is translated.
+  const labelFallback = validityLabel?.trim() || autoValidityLabelBn(endDate);
+
+  return (
+    <SectionCard
+      title="Bangla version"
+      description="Shown when a visitor switches the offer site to বাংলা. Leave any field empty to show the text above instead."
+      aside={<OptionalBadge />}
+    >
+      <div className={cn(fieldGrid, "sm:grid-cols-2")}>
+        <Field label="Campaign name (Bangla)" htmlFor={`${id}-name`} error={errors.bnName?.message}>
+          <Input
+            id={`${id}-name`}
+            lang="bn"
+            placeholder={name?.trim() || "ফুডি ফুড ফেস্ট"}
+            aria-invalid={Boolean(errors.bnName)}
+            {...register("bnName")}
+          />
+        </Field>
+        <Field
+          label="Offer title (Bangla)"
+          htmlFor={`${id}-title`}
+          error={errors.bnOfferTitle?.message}
+        >
+          <Input
+            id={`${id}-title`}
+            lang="bn"
+            placeholder={offerTitle?.trim() || "পছন্দের খাবারের অর্ডারে অফার!"}
+            aria-invalid={Boolean(errors.bnOfferTitle)}
+            {...register("bnOfferTitle")}
+          />
+        </Field>
+        <Field
+          label="Offer description (Bangla)"
+          htmlFor={`${id}-desc`}
+          error={errors.bnDescription?.message}
+          className="sm:col-span-2"
+        >
+          <Textarea
+            id={`${id}-desc`}
+            lang="bn"
+            rows={3}
+            placeholder="৩৯৯ টাকার অর্ডারে ১০০ টাকা ছাড়…"
+            {...register("bnDescription")}
+          />
+        </Field>
+        <Field
+          label="Reward title (Bangla)"
+          htmlFor={`${id}-reward`}
+          error={errors.bnRewardTitle?.message}
+        >
+          <Input
+            id={`${id}-reward`}
+            lang="bn"
+            placeholder={rewardTitle?.trim() || "আইফোন ১৭ প্রো"}
+            aria-invalid={Boolean(errors.bnRewardTitle)}
+            {...register("bnRewardTitle")}
+          />
+        </Field>
+        <Field
+          label="Prize headline (Bangla)"
+          htmlFor={`${id}-headline`}
+          hint={`Empty: your headline above, or "${DEFAULT_PRIZE_HEADLINE_BN}" if that is empty too.`}
+          error={errors.bnPrizeHeadline?.message}
+        >
+          <Input
+            id={`${id}-headline`}
+            lang="bn"
+            placeholder={DEFAULT_PRIZE_HEADLINE_BN}
+            aria-invalid={Boolean(errors.bnPrizeHeadline)}
+            {...register("bnPrizeHeadline")}
+          />
+        </Field>
+        <Field
+          label="Validity label (Bangla)"
+          htmlFor={`${id}-label`}
+          hint="Empty: the automatic label is shown in Bangla; a label you wrote yourself is shown as written."
+          error={errors.bnValidityLabel?.message}
+          className="sm:col-span-2"
+        >
+          <Input
+            id={`${id}-label`}
+            lang="bn"
+            placeholder={labelFallback || "৩০ নভেম্বর পর্যন্ত বৈধ"}
+            aria-invalid={Boolean(errors.bnValidityLabel)}
+            {...register("bnValidityLabel")}
+          />
+        </Field>
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <p className="text-[13px] leading-[normal] font-semibold text-[#21181c]">
+            Terms &amp; conditions (Bangla)
+          </p>
+          <Controller
+            control={control}
+            name="bnTermsHtml"
+            render={({ field, fieldState }) => (
+              <>
+                <RichTextEditor
+                  label="Campaign terms and conditions in Bangla"
+                  resetKey={resetKey}
+                  value={field.value}
+                  disabled={disabled}
+                  onChange={(html, stats) => field.onChange(stats.characters ? html : "")}
+                />
+                {fieldState.error?.message ? (
+                  <p role="alert" className="text-xs text-red-600">
+                    {fieldState.error.message}
+                  </p>
+                ) : (
+                  <p className="text-xs leading-[normal] text-[#8e8589]">
+                    Empty: this campaign&apos;s terms above, or the site-wide terms.
+                  </p>
+                )}
+              </>
+            )}
+          />
+        </div>
+      </div>
+    </SectionCard>
+  );
+}
+
+/** Marks a whole section as optional. */
+export function OptionalBadge() {
+  return (
+    <span className="text-subtle bg-canvas shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
+      Optional
+    </span>
   );
 }

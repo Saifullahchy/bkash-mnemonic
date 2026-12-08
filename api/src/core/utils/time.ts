@@ -10,18 +10,39 @@ export function startOfDhakaDay(now: Date): Date {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_BN = [
+  "জানুয়ারি",
+  "ফেব্রুয়ারি",
+  "মার্চ",
+  "এপ্রিল",
+  "মে",
+  "জুন",
+  "জুলাই",
+  "আগস্ট",
+  "সেপ্টেম্বর",
+  "অক্টোবর",
+  "নভেম্বর",
+  "ডিসেম্বর",
+];
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const toBanglaDigits = (value: number) =>
+  String(value).replace(/\d/g, (digit) => BN_DIGITS[Number(digit)] ?? digit);
 const dhakaParts = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Dhaka",
   month: "numeric",
   day: "numeric",
 });
 
-/** "30 Nov" in Dhaka time with fixed 3-letter months (ICU's en-GB says "Sept"). */
+/**
+ * "30 Nov" in Dhaka time with fixed 3-letter months (ICU's en-GB says "Sept"), or
+ * "৩০ নভেম্বর" in Bangla (own table, so the result doesn't depend on the server's ICU data).
+ */
 const dhakaDayMonth = {
-  format(date: Date): string {
+  format(date: Date, locale: "en" | "bn" = "en"): string {
     const parts = dhakaParts.formatToParts(date);
     const day = Number(parts.find((p) => p.type === "day")?.value);
     const month = Number(parts.find((p) => p.type === "month")?.value);
+    if (locale === "bn") return `${toBanglaDigits(day)} ${MONTHS_BN[month - 1] ?? ""}`;
     return `${day} ${MONTHS[month - 1] ?? ""}`;
   },
 };
@@ -30,9 +51,12 @@ const dhakaDayMonth = {
  * "Valid until 30 Nov" in Bangladesh time (default offer card validity label).
  * endAt is exclusive (a campaign ending on 30 Nov ends at 1 Dec 00:00 Dhaka),
  * so the label shows the last moment the campaign is live.
+ * Bangla: "৩০ নভেম্বর পর্যন্ত বৈধ".
  */
-export function validUntilLabel(endAt: Date): string {
-  return `Valid until ${dhakaDayMonth.format(new Date(endAt.getTime() - 1))}`;
+export function validUntilLabel(endAt: Date, locale: "en" | "bn" = "en"): string {
+  const lastMoment = new Date(endAt.getTime() - 1);
+  if (locale === "bn") return `${dhakaDayMonth.format(lastMoment, "bn")} পর্যন্ত বৈধ`;
+  return `Valid until ${dhakaDayMonth.format(lastMoment)}`;
 }
 
 const dhakaYmd = new Intl.DateTimeFormat("en-CA", {

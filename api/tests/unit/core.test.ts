@@ -95,3 +95,11 @@ describe("sanitizeRichText", () => {
     ).toBe("<h2>Title</h2><p><strong>B</strong> <em>I</em> <u>U</u></p><ul><li>One</li></ul>");
   });
 });
+
+describe("validUntilLabel in Bangla", () => {
+  it("uses Bangla digits and month names for the same last live day", async () => {
+    const { validUntilLabel } = await import("../../src/core/utils/time.js");
+    expect(validUntilLabel(new Date("2026-11-30T18:00:00Z"), "bn")).toBe("৩০ নভেম্বর পর্যন্ত বৈধ");
+    expect(validUntilLabel(new Date("2026-01-05T18:00:00Z"), "bn")).toBe("৫ জানুয়ারি পর্যন্ত বৈধ");
+  });
+});

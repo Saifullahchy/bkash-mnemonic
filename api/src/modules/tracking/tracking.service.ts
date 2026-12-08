@@ -1,4 +1,5 @@
 import { NotFoundError } from "../../core/errors/AppError.js";
+import type { Locale } from "../../core/i18n/locale.js";
 import type { OpenTokens } from "../../core/security/openTokens.js";
 import type { Clock } from "../../core/utils/clock.js";
 import { getCampaignLifecycle } from "../campaign/campaign.domain.js";
@@ -45,7 +46,7 @@ export class TrackingService {
   ) {}
 
   /** Data for offer-finder.com/s/{code}. Never exposes who shared the link. */
-  async getLanding(code: string): Promise<ShareLandingDto> {
+  async getLanding(code: string, locale: Locale = "en"): Promise<ShareLandingDto> {
     const link = await this.links.findByCode(code);
     if (!link) throw new NotFoundError("Share link");
 
@@ -58,7 +59,7 @@ export class TrackingService {
 
     return {
       code,
-      offer: toPublicOfferDto(campaign, lifecycle),
+      offer: toPublicOfferDto(campaign, lifecycle, locale),
       openToken:
         lifecycle === "live" && campaign.settings.countLinkOpens
           ? this.tokens.issue(code, now)

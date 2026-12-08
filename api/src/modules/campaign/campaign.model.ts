@@ -4,6 +4,20 @@ export const RANKING_BASIS = ["opens", "shares"] as const;
 export const WINNER_SELECTION = ["top_sharer"] as const;
 export const PUBLISH_STATUS = ["draft", "published"] as const;
 
+/**
+ * Bangla versions of the texts shown on the offer site. All optional: an empty
+ * one means the site shows the default (English) text in Bangla mode too.
+ */
+export interface CampaignBangla {
+  name: string;
+  offerTitle: string;
+  description: string;
+  rewardTitle: string;
+  rewardHeadline: string;
+  validityLabel: string;
+  termsHtml: string;
+}
+
 export interface Campaign {
   slug: string;
   name: string;
@@ -32,6 +46,8 @@ export interface Campaign {
   termsHtml: string;
   /** This offer's page on offer finder ("Know more" on the shared link); empty → no link. */
   offerFinderUrl: string;
+  /** Missing on campaigns saved before Bangla content existed. */
+  bn?: CampaignBangla;
   media: { bannerUrl: string | null; logoUrl: string | null };
   settings: {
     requirePhone: boolean;
@@ -96,6 +112,17 @@ const campaignSchema = new Schema<Campaign>(
 
     termsHtml: { type: String, default: "", maxlength: 30_000 },
     offerFinderUrl: { type: String, default: "", trim: true, maxlength: 500 },
+
+    /** Same limits as the default-language fields they translate. */
+    bn: {
+      name: { type: String, default: "", trim: true, maxlength: 80 },
+      offerTitle: { type: String, default: "", trim: true, maxlength: 120 },
+      description: { type: String, default: "", trim: true, maxlength: 600 },
+      rewardTitle: { type: String, default: "", trim: true, maxlength: 80 },
+      rewardHeadline: { type: String, default: "", trim: true, maxlength: 40 },
+      validityLabel: { type: String, default: "", trim: true, maxlength: 40 },
+      termsHtml: { type: String, default: "", maxlength: 30_000 },
+    },
 
     media: {
       bannerUrl: { type: String, default: null },

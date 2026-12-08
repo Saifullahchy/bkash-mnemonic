@@ -7,10 +7,18 @@ export interface TermsVersionSummary {
   updatedByName: string | null;
 }
 
+/** Optional Bangla version; "" = not translated (the site shows the default text). */
+export interface TermsBangla {
+  title: string;
+  summary: string;
+  html: string;
+}
+
 export interface AdminTerms {
   title: string;
   summary: string;
   html: string;
+  bn: TermsBangla;
   version: number;
   updatedAt: string;
   updatedByName: string | null;
@@ -22,6 +30,7 @@ export interface SaveTermsInput {
   title: string;
   summary: string;
   html: string;
+  bn: TermsBangla;
   /** Version the editor was loaded from (the API rejects stale saves). */
   baseVersion: number | null;
 }
