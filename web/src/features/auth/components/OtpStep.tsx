@@ -5,14 +5,14 @@ import Image from "next/image";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { isApiErrorBody } from "@/lib/api/envelope";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api/errors";
-import { cn } from "@/lib/cn";
 import { PHONE_COUNTRY_CODE } from "@/lib/constants";
 import { formatNumber } from "@/lib/formatters";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useAppDispatch } from "@/store/hooks";
 import { useLoginWithPhoneMutation, useVerifyOtpMutation } from "../api/authApi";
-import { OTP_LENGTH, toEnglishDigits } from "../schemas";
+import { OTP_LENGTH } from "../schemas";
 import { completeLogin } from "../thunks";
+import { OtpCodeInput } from "./OtpCodeInput";
 
 interface OtpStepProps {
   titleId: string;
@@ -55,14 +55,13 @@ export function OtpStep({ titleId, phone, resendInSeconds, onChangeNumber }: Otp
     return () => window.clearInterval(timer);
   }, [waiting]);
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const verify = async (value: string) => {
     setNotice(null);
-    if (code.length !== OTP_LENGTH) {
+    if (value.length !== OTP_LENGTH) {
       setError(t.login.otp.codeRequired);
       return;
     }
-    const result = await verifyOtp({ phone, code });
+    const result = await verifyOtp({ phone, code: value });
     if ("error" in result) {
       const left = errorDetail(result.error, "attemptsLeft");
       setError(
@@ -74,6 +73,11 @@ export function OtpStep({ titleId, phone, resendInSeconds, onChangeNumber }: Otp
       return;
     }
     if (result.data.participant) dispatch(completeLogin(result.data.participant));
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!verifying) void verify(code);
   };
 
   const resend = async () => {
@@ -124,26 +128,18 @@ export function OtpStep({ titleId, phone, resendInSeconds, onChangeNumber }: Otp
           <label htmlFor={codeId} className="sr-only">
             {t.login.otp.codeLabel}
           </label>
-          <input
+          <OtpCodeInput
             id={codeId}
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="••••••"
-            maxLength={OTP_LENGTH}
-            autoFocus
             value={code}
-            onChange={(e) => {
-              setCode(toEnglishDigits(e.target.value).slice(0, OTP_LENGTH));
+            onChange={(next) => {
+              setCode(next);
               setError(null);
             }}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? `${codeId}-error` : undefined}
-            // 16px or more: iPhones zoom the page into any text field smaller than that.
-            className={cn(
-              "h-12 w-full rounded-xl border border-[#eae3e6] bg-[#f7f5f6] px-[13px] text-center text-xl leading-[normal] font-extrabold tracking-[0.5em] text-[#21181c] transition-colors outline-none placeholder:text-[#8e8589] focus:border-[#e2136e]",
-              error && "border-red-500 focus:border-red-500",
-            )}
+            // All six digits in (typed, pasted or filled from the SMS): check straight away.
+            onComplete={(full) => void verify(full)}
+            invalid={Boolean(error)}
+            busy={verifying}
+            describedBy={error ? `${codeId}-error` : undefined}
           />
         </div>
       </div>
