@@ -78,6 +78,23 @@ export function HeroBanner({
         ))}
       </div>
 
+      {peopleSharingToday !== null && (
+        <p
+          className={cn(
+            "flex items-center gap-2 rounded-[50px] bg-[#e2136e] px-3 py-1.5 text-sm whitespace-nowrap shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3),0_6px_14px_-4px_rgb(226_19_110/0.42)]",
+            // Sits 10px over the banner's bottom edge, like the built-in card. "relative z-10"
+            // keeps it above the images, which are positioned and would otherwise paint over it.
+            "relative z-10 -mt-[22px]",
+            !slides && "-mb-[10px]",
+          )}
+        >
+          <span aria-hidden>🔥</span>
+          <span className="leading-5 font-medium text-white">
+            {formatCount(peopleSharingToday)} people sharing today
+          </span>
+        </p>
+      )}
+
       {slides && (
         <div className="mt-2.5 flex items-center gap-1.5">
           {images.map((image, index) => (
@@ -94,21 +111,6 @@ export function HeroBanner({
             />
           ))}
         </div>
-      )}
-
-      {peopleSharingToday !== null && (
-        <p
-          className={cn(
-            "flex items-center gap-2 rounded-[50px] bg-[#e2136e] px-3 py-1.5 text-sm whitespace-nowrap shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3),0_6px_14px_-4px_rgb(226_19_110/0.42)]",
-            // Sits over the banner's bottom edge like the built-in card; below the dots when sliding.
-            slides ? "mt-2.5" : "-mt-4",
-          )}
-        >
-          <span aria-hidden>🔥</span>
-          <span className="leading-5 font-medium text-white">
-            {formatCount(peopleSharingToday)} people sharing today
-          </span>
-        </p>
       )}
     </section>
   );
