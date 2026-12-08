@@ -7,7 +7,7 @@ import { SectionCard } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { TextAreaField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import {
@@ -84,7 +84,7 @@ export function OtpScreen() {
 function OtpForm({ settings }: { settings: OtpSettings }) {
   const toast = useToast();
   const { data: me } = useMeQuery();
-  const canEdit = me?.role === "admin";
+  const canEdit = canManage(me?.role);
   const [save, { isLoading: saving }] = useSaveOtpMessagesMutation();
   const [values, setValues] = useState<OtpMessages>(settings.messages);
   const [language, setLanguage] = useState(settings.language);

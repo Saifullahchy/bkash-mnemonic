@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Input";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { formatCount, formatPhone, timeAgo } from "@/lib/formatters";
 import {
@@ -48,7 +48,7 @@ export function ParticipantDrawer({ id, onClose }: { id: string; onClose: () => 
   const ref = useRef<HTMLDialogElement>(null);
   const toast = useToast();
   const { data: me } = useMeQuery();
-  const canModerate = me?.role === "admin";
+  const canModerate = canManage(me?.role);
   const { data, isLoading, error } = useGetParticipantQuery(id);
   const [disqualify, disqualifyState] = useDisqualifyParticipantMutation();
   const [reinstate, reinstateState] = useReinstateParticipantMutation();

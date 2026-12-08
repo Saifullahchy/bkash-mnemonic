@@ -15,6 +15,7 @@
     "db:up": "docker compose up -d mongo redis",
     "db:down": "docker compose down",
     "admin:create": "tsx --env-file-if-exists=.env src/scripts/createAdmin.ts",
+    "admin:role": "tsx --env-file-if-exists=.env src/scripts/setAdminRole.ts",
     "images:migrate": "tsx --env-file-if-exists=.env src/scripts/migrateImages.ts",
     "stats:rebuild": "tsx --env-file-if-exists=.env src/scripts/rebuildStats.ts",
     "db:indexes": "tsx --env-file-if-exists=.env src/scripts/syncIndexes.ts",

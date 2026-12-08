@@ -2,7 +2,7 @@
 
 import { Button, type ButtonProps } from "@/components/ui/Button";
 import { MaskIcon } from "@/components/ui/MaskIcon";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { useDownload } from "../useDownload";
 
 /** "Export Excel" header button used on Campaigns, Participants and Leaderboard. Admin role only. */
@@ -17,7 +17,7 @@ export function ExportButton({
 }) {
   const { data: me } = useMeQuery();
   const { download, busy } = useDownload();
-  const allowed = me?.role === "admin";
+  const allowed = canManage(me?.role);
   return (
     <Button
       variant={variant}

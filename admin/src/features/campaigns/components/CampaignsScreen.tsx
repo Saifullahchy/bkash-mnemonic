@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Menu } from "@/components/ui/Menu";
 import { Pagination } from "@/components/ui/Pagination";
 import { useToast } from "@/components/ui/Toast";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import {
@@ -59,7 +59,7 @@ export function CampaignsScreen() {
   const params = useSearchParams();
   const toast = useToast();
   const { data: me } = useMeQuery();
-  const canEdit = me?.role === "admin";
+  const canEdit = canManage(me?.role);
 
   const status = (FILTERS.find((f) => f === params.get("status")) ?? "all") as CampaignFilter;
   const search = params.get("search") ?? "";

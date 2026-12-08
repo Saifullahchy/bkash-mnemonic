@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/Card";
 import { MaskIcon } from "@/components/ui/MaskIcon";
 import { useToast } from "@/components/ui/Toast";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { inputToDayMonth } from "@/lib/dates";
 import {
@@ -53,7 +53,7 @@ export function CampaignEditor({ campaign }: { campaign?: AdminCampaign }) {
   const router = useRouter();
   const toast = useToast();
   const { data: me } = useMeQuery();
-  const canEdit = me?.role === "admin";
+  const canEdit = canManage(me?.role);
 
   const form = useForm<CampaignFormValues>({
     resolver: zodResolver(campaignFormSchema),

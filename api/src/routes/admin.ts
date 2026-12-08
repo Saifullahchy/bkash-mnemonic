@@ -1,5 +1,6 @@
 import { Router } from "express";
 import type { Container } from "../container.js";
+import { createAuditLogRouter } from "../modules/admin/audit/auditLog.routes.js";
 import { createAdminAuthRouter } from "../modules/admin/auth/adminAuth.routes.js";
 import { createAdminCampaignRouter } from "../modules/admin/campaigns/adminCampaign.routes.js";
 import { createAdminContentRouter } from "../modules/admin/content/adminContent.routes.js";
@@ -17,9 +18,13 @@ import { createParticipantsRouter } from "../modules/admin/participants/particip
  */
 export function createAdminRouter({ controllers, middleware, config }: Container): Router {
   const router = Router();
+  // Sign-in and sign-out write their own audit entries (they know the real reason).
   router.use("/auth", createAdminAuthRouter(controllers.adminAuth, middleware.adminAuth, config));
 
   router.use(middleware.adminAuth.requireAdmin);
+  // Every change below is written to the audit log, whatever its outcome.
+  router.use(middleware.adminAuditTrail);
+  router.use("/audit-logs", createAuditLogRouter(controllers.auditLogs));
   router.use("/dashboard", createDashboardRouter(controllers.dashboard));
   router.use("/campaigns", createLeaderboardRouter(controllers.leaderboard, middleware.adminAuth));
   router.use(

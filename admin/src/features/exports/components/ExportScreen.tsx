@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, PanelTitle } from "@/components/ui/Card";
 import { MaskIcon } from "@/components/ui/MaskIcon";
 import { Spinner } from "@/components/ui/Spinner";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime } from "@/lib/formatters";
 import {
@@ -73,7 +73,7 @@ const HISTORY_COLUMNS: { label: string; width?: number }[] = [
 
 export function ExportScreen() {
   const { data: me } = useMeQuery();
-  const canExport = me?.role === "admin";
+  const canExport = canManage(me?.role);
   const { data: summary } = useGetExportSummaryQuery();
   const { data: history } = useGetExportHistoryQuery();
   const { data: schedule } = useGetReportScheduleQuery();

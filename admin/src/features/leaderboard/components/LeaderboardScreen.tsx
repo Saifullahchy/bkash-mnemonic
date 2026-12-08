@@ -14,7 +14,7 @@ import { Select } from "@/components/ui/Input";
 import { MaskIcon } from "@/components/ui/MaskIcon";
 import { Pagination } from "@/components/ui/Pagination";
 import { Spinner } from "@/components/ui/Spinner";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { useListCampaignsQuery } from "@/features/campaigns/api/campaignsApi";
 import { RankBadge } from "@/features/dashboard/components/RankBadge";
 import { cn } from "@/lib/cn";
@@ -81,7 +81,7 @@ export function LeaderboardScreen() {
   const campaign = board?.campaign;
   const announced = Boolean(campaign?.winnerAnnouncedAt);
   const canAnnounce =
-    me?.role === "admin" &&
+    canManage(me?.role) &&
     campaign?.lifecycle === "ended" &&
     !announced &&
     (board?.items.length ?? 0) > 0;

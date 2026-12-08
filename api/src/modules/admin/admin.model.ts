@@ -1,7 +1,16 @@
 import { Schema, model, type Types } from "mongoose";
 
-export const ADMIN_ROLES = ["admin", "support"] as const;
+/**
+ * Highest first. "super_admin" can do everything an "admin" can, plus manage the team
+ * and read everyone's audit log; "support" is read-only.
+ */
+export const ADMIN_ROLES = ["super_admin", "admin", "support"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
+
+/** True when `role` is `required` or a role above it. */
+export function hasRole(role: AdminRole, required: AdminRole): boolean {
+  return ADMIN_ROLES.indexOf(role) <= ADMIN_ROLES.indexOf(required);
+}
 
 export interface Admin {
   name: string;
@@ -12,6 +21,11 @@ export interface Admin {
   lastLoginAt: Date | null;
   failedLoginAttempts: number;
   lockedUntil: Date | null;
+  /**
+   * Stamped into every session token. Raising it signs the account out everywhere:
+   * tokens carrying an older number stop working on their next request.
+   */
+  sessionVersion: number;
 }
 
 const adminSchema = new Schema<Admin>(
@@ -27,6 +41,7 @@ const adminSchema = new Schema<Admin>(
     /** Brute-force protection (phase 5). */
     failedLoginAttempts: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
+    sessionVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

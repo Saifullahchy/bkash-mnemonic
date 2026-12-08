@@ -1,6 +1,11 @@
 import { baseApi } from "@/store/baseApi";
 
-export type AdminRole = "admin" | "support";
+export type AdminRole = "super_admin" | "admin" | "support";
+
+/** "admin" and "super_admin" can change things; "support" is read-only. */
+export function canManage(role: AdminRole | undefined): boolean {
+  return role === "admin" || role === "super_admin";
+}
 
 export interface Admin {
   id: string;

@@ -10,7 +10,7 @@ import { Input, Textarea } from "@/components/ui/Input";
 import { MaskIcon } from "@/components/ui/MaskIcon";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime } from "@/lib/formatters";
@@ -64,7 +64,7 @@ function TermsEditorForm({ terms, onReload }: { terms: AdminTerms | null; onRelo
   const toast = useToast();
   const ids = { title: useId(), summary: useId(), bnTitle: useId(), bnSummary: useId() };
   const { data: me } = useMeQuery();
-  const canEdit = me?.role === "admin";
+  const canEdit = canManage(me?.role);
   const [save, { isLoading: saving }] = useSaveTermsMutation();
   const [restore, { isLoading: restoring }] = useRestoreTermsMutation();
 

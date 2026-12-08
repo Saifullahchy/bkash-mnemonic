@@ -10,7 +10,7 @@ import { MaskIcon } from "@/components/ui/MaskIcon";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import { Toggle } from "@/components/ui/Toggle";
-import { useMeQuery } from "@/features/auth/api/authApi";
+import { canManage, useMeQuery } from "@/features/auth/api/authApi";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import {
@@ -53,7 +53,7 @@ async function checkBanner(file: File): Promise<string | null> {
 export function HomepageScreen() {
   const toast = useToast();
   const { data: me } = useMeQuery();
-  const canEdit = me?.role === "admin";
+  const canEdit = canManage(me?.role);
   const { data, isLoading, isError, refetch } = useGetHomepageQuery();
   const [addImage] = useAddHeroImageMutation();
   const [removeImage, { isLoading: removing }] = useRemoveHeroImageMutation();

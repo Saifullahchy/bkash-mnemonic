@@ -16,6 +16,9 @@ import { createAuthMiddleware, type AuthMiddleware } from "./middlewares/auth.js
 import { createVisitorContext } from "./middlewares/visitor.js";
 import { ActivityService } from "./modules/activity/activity.service.js";
 import { AdminRepository } from "./modules/admin/admin.repository.js";
+import { AuditLogController } from "./modules/admin/audit/auditLog.routes.js";
+import { AuditLogService } from "./modules/admin/audit/auditLog.service.js";
+import { createAuditTrail } from "./modules/admin/audit/auditTrail.js";
 import { AdminAuthController } from "./modules/admin/auth/adminAuth.controller.js";
 import { AdminContentController } from "./modules/admin/content/adminContent.routes.js";
 import { ExportsController } from "./modules/admin/exports/exports.routes.js";
@@ -109,9 +112,12 @@ export interface Container {
     auth: AuthMiddleware;
     visitor: RequestHandler;
     adminAuth: AdminAuthMiddleware;
+    /** Logs changing admin requests; mounted after requireAdmin. */
+    adminAuditTrail: RequestHandler;
   };
   controllers: {
     adminAuth: AdminAuthController;
+    auditLogs: AuditLogController;
     adminCampaigns: AdminCampaignController;
     adminContent: AdminContentController;
     adminMerchants: AdminMerchantController;
@@ -223,11 +229,13 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     clock,
     env.PUBLIC_SITE_URL,
   );
+  const auditLogService = new AuditLogService();
   const adminAuthService = new AdminAuthService(
     adminRepository,
     adminTokens,
     clock,
     env.ADMIN_REMEMBER_DAYS,
+    auditLogService,
   );
   const adminCampaignService = new AdminCampaignService(
     adminCampaignRepository,
@@ -286,9 +294,11 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       auth: createAuthMiddleware(sessionTokens),
       visitor: createVisitorContext(fingerprinter),
       adminAuth: createAdminAuthMiddleware(adminTokens, adminAuthService),
+      adminAuditTrail: createAuditTrail(auditLogService),
     },
     controllers: {
       adminAuth: new AdminAuthController(adminAuthService),
+      auditLogs: new AuditLogController(auditLogService),
       adminCampaigns: new AdminCampaignController(adminCampaignService),
       adminContent: new AdminContentController(contentService),
       adminMerchants: new AdminMerchantController(merchantService),

@@ -10,6 +10,7 @@ import { env } from "../config/env.js";
 import { logger } from "../config/logger.js";
 import { ActivityModel } from "../modules/activity/activity.model.js";
 import { AdminModel } from "../modules/admin/admin.model.js";
+import { AuditLogModel } from "../modules/admin/audit/auditLog.model.js";
 import { ExportLogModel } from "../modules/admin/exports/exportLog.model.js";
 import { ReportScheduleModel } from "../modules/admin/exports/reportSchedule.model.js";
 import { CampaignModel } from "../modules/campaign/campaign.model.js";
@@ -26,6 +27,7 @@ import { UsedOpenTokenModel } from "../modules/tracking/usedOpenToken.model.js";
 const MODELS: Model<never>[] = [
   ActivityModel,
   AdminModel,
+  AuditLogModel,
   ExportLogModel,
   ReportScheduleModel,
   CampaignModel,

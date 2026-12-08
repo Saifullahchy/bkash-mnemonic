@@ -26,6 +26,7 @@ export function createAdminAuthRouter(
 
   router.post("/login", failedLoginsPerIp, validate(adminLoginSchema), controller.login);
   router.post("/logout", controller.logout);
+  router.post("/logout-all", auth.requireAdmin, controller.logoutAll);
   router.get("/me", auth.requireAdmin, controller.me);
   return router;
 }

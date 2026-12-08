@@ -3,6 +3,11 @@ import { jwtVerify, SignJWT, errors as joseErrors } from "jose";
 export interface SessionClaims {
   /** Subject: participant id or admin id. */
   subjectId: string;
+  /**
+   * The account's session version when the token was issued (admin tokens). 0 for
+   * tokens issued without one, which matches an account that was never signed out.
+   */
+  version: number;
 }
 
 /** Participant session (offer site). */
@@ -48,8 +53,8 @@ export class SessionTokens {
     return claims ? { participantId: claims.subjectId } : null;
   }
 
-  signSubject(subjectId: string, ttlSeconds = this.ttlSeconds): Promise<string> {
-    return new SignJWT({})
+  signSubject(subjectId: string, ttlSeconds = this.ttlSeconds, version = 0): Promise<string> {
+    return new SignJWT(version > 0 ? { ver: version } : {})
       .setProtectedHeader({ alg: ALGORITHM })
       .setSubject(subjectId)
       .setIssuer(ISSUER)
@@ -68,7 +73,9 @@ export class SessionTokens {
         audience: this.audience,
         algorithms: [ALGORITHM],
       });
-      return payload.sub ? { subjectId: payload.sub } : null;
+      if (!payload.sub) return null;
+      const version = typeof payload.ver === "number" ? payload.ver : 0;
+      return { subjectId: payload.sub, version };
     } catch (error) {
       if (error instanceof joseErrors.JOSEError) return null;
       throw error;

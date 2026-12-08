@@ -47,6 +47,13 @@ export class AdminRepository {
     ]);
   }
 
+  /** Signs the account out everywhere; returns false when it does not exist. */
+  async bumpSessionVersion(id: string): Promise<boolean> {
+    if (!isValidObjectId(id)) return false;
+    const result = await AdminModel.updateOne({ _id: id }, { $inc: { sessionVersion: 1 } }).exec();
+    return result.matchedCount === 1;
+  }
+
   async recordSuccessfulLogin(id: Types.ObjectId, now: Date): Promise<void> {
     await AdminModel.updateOne(
       { _id: id },
