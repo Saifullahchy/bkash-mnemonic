@@ -43,6 +43,7 @@ export const baseApi = createApi({
   baseQuery,
   tagTypes: [
     "Admin",
+    "Team",
     "Campaign",
     "CampaignList",
     "MerchantList",

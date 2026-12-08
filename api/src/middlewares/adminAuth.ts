@@ -1,5 +1,5 @@
 import type { Request, RequestHandler } from "express";
-import { ForbiddenError, UnauthorizedError } from "../core/errors/AppError.js";
+import { AppError, ForbiddenError, UnauthorizedError } from "../core/errors/AppError.js";
 import { ADMIN_SESSION_COOKIE, readCookie } from "../core/http/cookies.js";
 import type { SessionTokens } from "../core/security/sessionTokens.js";
 import { hasRole, type AdminRole } from "../modules/admin/admin.model.js";
@@ -20,6 +20,14 @@ export interface AdminAuthMiddleware {
   requireAdmin: RequestHandler;
   /** Lets the request through when the admin holds `role` or a role above it. */
   requireRole: (role: AdminRole) => RequestHandler;
+  /** Stops an admin on a temporary password from using the panel until they change it. */
+  requireOwnPassword: RequestHandler;
+}
+
+export class PasswordChangeRequiredError extends AppError {
+  constructor() {
+    super("Set your own password before using the panel.", 403, "PASSWORD_CHANGE_REQUIRED");
+  }
 }
 
 /**
@@ -38,6 +46,10 @@ export function createAdminAuthMiddleware(
       const admin = claims ? await service.getActiveAdmin(claims.subjectId, claims.version) : null;
       if (!admin) throw new UnauthorizedError("Please sign in to the admin panel");
       req.admin = toAdminDto(admin);
+      next();
+    },
+    requireOwnPassword: (req, _res, next) => {
+      if (req.admin?.mustChangePassword) throw new PasswordChangeRequiredError();
       next();
     },
     requireRole: (role) => (req, _res, next) => {

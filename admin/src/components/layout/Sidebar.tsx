@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useLogoutMutation, type Admin } from "@/features/auth/api/authApi";
+import { isSuperAdmin, useLogoutMutation, type Admin } from "@/features/auth/api/authApi";
 import { useListCampaignsQuery } from "@/features/campaigns/api/campaignsApi";
 import { cn } from "@/lib/cn";
 import { initials } from "@/lib/formatters";
@@ -46,35 +46,37 @@ export function Sidebar({ admin }: { admin: Admin }) {
         Menu
       </p>
       <nav aria-label="Main" className="flex flex-col gap-1.5">
-        {NAV_ITEMS.map(({ href, label, icon }) => {
-          const active = pathname.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex h-[46px] items-center gap-3 rounded-xl px-3.5 text-sm leading-[normal] transition-colors",
-                active
-                  ? "bg-brand-500 font-semibold text-white drop-shadow-[0_4px_6px_rgb(74_25_48/0.18)]"
-                  : "text-muted hover:bg-canvas hover:text-ink font-medium",
-              )}
-            >
-              <MaskIcon src={icon} className={active ? "text-white" : "text-subtle"} />
-              <span className="flex-1 whitespace-nowrap">{label}</span>
-              {href === "/campaigns" && liveCount > 0 && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] leading-[normal] font-bold",
-                    active ? "bg-white/25 text-white" : "bg-[#fce7f0] text-[#e2136e]",
-                  )}
-                >
-                  {liveCount} live
-                </span>
-              )}
-            </Link>
-          );
-        })}
+        {NAV_ITEMS.filter((item) => !item.superAdminOnly || isSuperAdmin(admin.role)).map(
+          ({ href, label, icon }) => {
+            const active = pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-[46px] items-center gap-3 rounded-xl px-3.5 text-sm leading-[normal] transition-colors",
+                  active
+                    ? "bg-brand-500 font-semibold text-white drop-shadow-[0_4px_6px_rgb(74_25_48/0.18)]"
+                    : "text-muted hover:bg-canvas hover:text-ink font-medium",
+                )}
+              >
+                <MaskIcon src={icon} className={active ? "text-white" : "text-subtle"} />
+                <span className="flex-1 whitespace-nowrap">{label}</span>
+                {href === "/campaigns" && liveCount > 0 && (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[11px] leading-[normal] font-bold",
+                      active ? "bg-white/25 text-white" : "bg-[#fce7f0] text-[#e2136e]",
+                    )}
+                  >
+                    {liveCount} live
+                  </span>
+                )}
+              </Link>
+            );
+          },
+        )}
       </nav>
 
       <div className="bg-canvas mt-auto flex items-center gap-2.5 rounded-[14px] p-3">
@@ -84,10 +86,14 @@ export function Sidebar({ admin }: { admin: Admin }) {
         >
           {initials(admin.name)}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-px leading-[normal]">
+        <Link
+          href="/account"
+          title="Your account"
+          className="flex min-w-0 flex-1 flex-col gap-px leading-[normal] hover:opacity-80"
+        >
           <span className="text-ink truncate text-[13px] font-semibold">{admin.name}</span>
           <span className="text-subtle truncate text-[11px]">{admin.email}</span>
-        </span>
+        </Link>
         <button
           type="button"
           onClick={signOut}

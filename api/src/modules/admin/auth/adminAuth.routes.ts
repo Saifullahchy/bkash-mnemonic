@@ -5,6 +5,7 @@ import { validate } from "../../../middlewares/validate.js";
 import type { RouterConfig } from "../../../routes/routerConfig.js";
 import {
   adminLoginSchema,
+  changePasswordSchema,
   twoFactorCodeSchema,
   type AdminAuthController,
 } from "./adminAuth.controller.js";
@@ -43,6 +44,13 @@ export function createAdminAuthRouter(
     controller.twoFactorBackupCodes,
   );
 
+  router.post(
+    "/password",
+    auth.requireAdmin,
+    failedLoginsPerIp,
+    validate(changePasswordSchema),
+    controller.changePassword,
+  );
   router.post("/logout", controller.logout);
   router.post("/logout-all", auth.requireAdmin, controller.logoutAll);
   router.get("/me", auth.requireAdmin, controller.me);

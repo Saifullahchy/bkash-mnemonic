@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { useMeQuery } from "@/features/auth/api/authApi";
+import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
@@ -31,6 +32,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return (
       <div className="grid min-h-dvh place-items-center">
         <Spinner className="size-7" label="Checking your session" />
+      </div>
+    );
+  }
+
+  // A temporary password (new member, or reset by a super admin) opens nothing else.
+  if (admin.mustChangePassword) {
+    return (
+      <div className="bg-canvas grid min-h-dvh place-items-center p-6">
+        <div className="border-line shadow-card w-full max-w-[440px] rounded-[18px] border bg-white p-8">
+          <h1 className="text-ink text-2xl font-extrabold">Set your own password</h1>
+          <p className="text-muted mt-1.5 mb-6 text-sm">
+            You signed in with a temporary password. Choose your own to continue, {admin.name}.
+          </p>
+          <ChangePasswordForm currentLabel="Temporary password" submitLabel="Save and continue" />
+        </div>
       </div>
     );
   }

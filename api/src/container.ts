@@ -25,6 +25,8 @@ import { ExportsController } from "./modules/admin/exports/exports.routes.js";
 import { ExportsService } from "./modules/admin/exports/exports.service.js";
 import { ReportService } from "./modules/admin/exports/report.service.js";
 import { AdminAuthService } from "./modules/admin/auth/adminAuth.service.js";
+import { TeamController } from "./modules/admin/team/team.routes.js";
+import { TeamService } from "./modules/admin/team/team.service.js";
 import { TwoFactorService } from "./modules/admin/auth/twoFactor.service.js";
 import { ChallengeTokens } from "./core/security/challengeTokens.js";
 import { SecretBox } from "./core/security/secretBox.js";
@@ -126,6 +128,7 @@ export interface Container {
   controllers: {
     adminAuth: AdminAuthController;
     auditLogs: AuditLogController;
+    team: TeamController;
     adminCampaigns: AdminCampaignController;
     adminContent: AdminContentController;
     adminMerchants: AdminMerchantController;
@@ -323,6 +326,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
         loginChallenges.maxAgeMs,
       ),
       auditLogs: new AuditLogController(auditLogService),
+      team: new TeamController(new TeamService(adminRepository, clock)),
       adminCampaigns: new AdminCampaignController(adminCampaignService),
       adminContent: new AdminContentController(contentService),
       adminMerchants: new AdminMerchantController(merchantService),

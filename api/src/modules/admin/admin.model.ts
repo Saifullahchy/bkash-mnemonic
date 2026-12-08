@@ -26,6 +26,8 @@ export interface Admin {
    * tokens carrying an older number stop working on their next request.
    */
   sessionVersion: number;
+  /** Signed in with a password someone else has seen: must pick a new one before anything else. */
+  mustChangePassword: boolean;
 
   /** Authenticator app (TOTP). Set = the second sign-in step is on for this account. */
   totpEnabledAt: Date | null;
@@ -53,6 +55,7 @@ const adminSchema = new Schema<Admin>(
     failedLoginAttempts: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
     sessionVersion: { type: Number, default: 0 },
+    mustChangePassword: { type: Boolean, default: false },
 
     totpEnabledAt: { type: Date, default: null },
     totpSecret: { type: String, default: null, select: false },

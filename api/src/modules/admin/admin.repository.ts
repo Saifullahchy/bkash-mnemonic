@@ -19,7 +19,63 @@ export class AdminRepository {
     return AdminModel.findById(id).lean<AdminRecord>().exec();
   }
 
-  async create(input: { name: string; email: string; passwordHash: string; role: AdminRole }) {
+  list(): Promise<AdminRecord[]> {
+    return AdminModel.find().sort({ createdAt: 1 }).lean<AdminRecord[]>().exec();
+  }
+
+  async emailTaken(email: string): Promise<boolean> {
+    return (await AdminModel.exists({ email: email.toLowerCase() }).exec()) !== null;
+  }
+
+  /** Changes profile fields; `signOut` also ends every session of the account. */
+  updateMember(
+    id: string,
+    changes: { name?: string; role?: AdminRole; isActive?: boolean },
+    signOut: boolean,
+  ): Promise<AdminRecord | null> {
+    if (!isValidObjectId(id)) return Promise.resolve(null);
+    return AdminModel.findByIdAndUpdate(
+      id,
+      { $set: changes, ...(signOut ? { $inc: { sessionVersion: 1 } } : {}) },
+      { returnDocument: "after", runValidators: true },
+    )
+      .lean<AdminRecord>()
+      .exec();
+  }
+
+  /**
+   * Sets a new password, clears any lockout and ends every session. `mustChange` marks
+   * a password someone else has seen (a temporary one).
+   */
+  async setPassword(id: string, passwordHash: string, mustChange: boolean): Promise<boolean> {
+    if (!isValidObjectId(id)) return false;
+    const result = await AdminModel.updateOne(
+      { _id: id },
+      {
+        $set: {
+          passwordHash,
+          mustChangePassword: mustChange,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        },
+        $inc: { sessionVersion: 1 },
+      },
+    ).exec();
+    return result.matchedCount === 1;
+  }
+
+  findByIdWithPassword(id: string): Promise<AdminWithPassword | null> {
+    if (!isValidObjectId(id)) return Promise.resolve(null);
+    return AdminModel.findById(id).select("+passwordHash").lean<AdminWithPassword>().exec();
+  }
+
+  async create(input: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    role: AdminRole;
+    mustChangePassword?: boolean;
+  }) {
     const doc = await AdminModel.create(input);
     return doc.toObject<AdminRecord>();
   }

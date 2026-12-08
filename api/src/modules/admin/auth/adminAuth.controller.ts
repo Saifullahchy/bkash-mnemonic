@@ -31,6 +31,15 @@ const code = z
   .transform((value) => value.replace(/\s+/g, ""))
   .pipe(z.string().min(6).max(20));
 
+export const changePasswordSchema = {
+  body: z
+    .object({
+      currentPassword: z.string().min(1).max(200),
+      newPassword: z.string().min(12, "Use at least 12 characters").max(200),
+    })
+    .strict(),
+};
+
 export const twoFactorCodeSchema = { body: z.object({ code }).strict() };
 
 export class AdminAuthController {
@@ -133,6 +142,19 @@ export class AdminAuthController {
     res.clearCookie(ADMIN_SESSION_COOKIE, adminCookieOptions());
     setNoStore(res);
     sendSuccess(res, { admin: null });
+  };
+
+  /** POST /password: changes your own password; other devices are signed out. */
+  changePassword = async (req: Request, res: Response): Promise<void> => {
+    const { body } = validated(req, changePasswordSchema);
+    const session = await this.service.changePassword(
+      currentAdmin(req),
+      body.currentPassword,
+      body.newPassword,
+      requestContext(req),
+    );
+    this.startSession(res, session);
+    sendSuccess(res, { admin: session.admin });
   };
 
   me = (req: Request, res: Response): void => {

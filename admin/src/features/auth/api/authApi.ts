@@ -14,7 +14,20 @@ export interface Admin {
   role: AdminRole;
   /** Whether sign-in asks this account for an authenticator code. */
   twoFactorEnabled: boolean;
+  /** Still on a temporary password: the panel asks for a new one before anything else. */
+  mustChangePassword: boolean;
 }
+
+/** Only super admins manage the team. */
+export function isSuperAdmin(role: AdminRole | undefined): boolean {
+  return role === "super_admin";
+}
+
+export const ROLE_LABELS: Record<AdminRole, string> = {
+  super_admin: "Super admin",
+  admin: "Admin",
+  support: "Support (view only)",
+};
 
 /**
  * What a correct password leads to. `twoFactor` is the step still to do: "code" = enter
@@ -51,6 +64,13 @@ export const authApi = baseApi.injectEndpoints({
     twoFactorVerify: build.mutation<{ admin: Admin }, { code: string }>({
       query: (body) => ({ url: "/admin/auth/2fa/verify", method: "POST", body }),
     }),
+    changePassword: build.mutation<
+      { admin: Admin },
+      { currentPassword: string; newPassword: string }
+    >({
+      query: (body) => ({ url: "/admin/auth/password", method: "POST", body }),
+      invalidatesTags: ["Admin"],
+    }),
     logout: build.mutation<void, void>({
       query: () => ({ url: "/admin/auth/logout", method: "POST" }),
     }),
@@ -61,6 +81,7 @@ export const {
   useMeQuery,
   useLoginMutation,
   useLogoutMutation,
+  useChangePasswordMutation,
   useTwoFactorSetupMutation,
   useTwoFactorEnableMutation,
   useTwoFactorVerifyMutation,

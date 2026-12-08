@@ -1,5 +1,5 @@
-import { AppError } from "../../../core/errors/AppError.js";
-import { getDummyHash, verifyPassword } from "../../../core/security/passwords.js";
+import { AppError, BadRequestError } from "../../../core/errors/AppError.js";
+import { getDummyHash, hashPassword, verifyPassword } from "../../../core/security/passwords.js";
 import type { ChallengeTokens } from "../../../core/security/challengeTokens.js";
 import type { SessionTokens } from "../../../core/security/sessionTokens.js";
 import type { Clock } from "../../../core/utils/clock.js";
@@ -17,6 +17,8 @@ export interface AdminDto {
   role: AdminRole;
   /** Whether sign-in asks this account for an authenticator code. */
   twoFactorEnabled: boolean;
+  /** True while the account still has a temporary password. */
+  mustChangePassword: boolean;
 }
 
 export const toAdminDto = (admin: AdminRecord): AdminDto => ({
@@ -25,7 +27,14 @@ export const toAdminDto = (admin: AdminRecord): AdminDto => ({
   email: admin.email,
   role: admin.role,
   twoFactorEnabled: Boolean(admin.totpEnabledAt),
+  mustChangePassword: Boolean(admin.mustChangePassword),
 });
+
+export class WrongCurrentPasswordError extends AppError {
+  constructor() {
+    super("Your current password is not right.", 400, "WRONG_CURRENT_PASSWORD");
+  }
+}
 
 /** Same message for unknown email and wrong password (no account enumeration). */
 export class InvalidCredentialsError extends AppError {
@@ -192,6 +201,52 @@ export class AdminAuthService {
       status: 200,
       context,
     });
+  }
+
+  /**
+   * Changes the signed-in admin's own password. Every other session of the account
+   * ends; the caller gets a fresh one for this browser.
+   */
+  async changePassword(
+    me: AdminDto,
+    currentPassword: string,
+    newPassword: string,
+    context: RequestContext,
+  ): Promise<AdminSession> {
+    const admin = await this.admins.findByIdWithPassword(me.id);
+    if (!admin?.isActive) throw new InvalidCredentialsError();
+    const now = this.clock.now();
+    if (admin.lockedUntil && admin.lockedUntil > now) throw new AccountLockedError();
+
+    const record = (outcome: "success" | "failure", status: number, reason: string | null) =>
+      this.audit.record({
+        actor: this.actorOf(admin),
+        action: "auth.password_changed",
+        outcome,
+        method: "POST",
+        path: "/v1/admin/auth/password",
+        status,
+        reason,
+        context,
+      });
+
+    if (!(await verifyPassword(currentPassword, admin.passwordHash))) {
+      await this.admins.recordFailedLogin(admin._id, now, MAX_FAILED_LOGINS, LOCK_DURATION_MS);
+      await record("failure", 400, "WRONG_PASSWORD");
+      throw new WrongCurrentPasswordError();
+    }
+    if (currentPassword === newPassword) {
+      throw new BadRequestError("Choose a password different from your current one.");
+    }
+
+    await this.admins.setPassword(me.id, await hashPassword(newPassword), false);
+    await record("success", 200, null);
+    const version = (admin.sessionVersion ?? 0) + 1;
+    return {
+      admin: { ...toAdminDto(admin), mustChangePassword: false },
+      token: await this.tokens.signSubject(me.id, undefined, version),
+      cookieMaxAgeMs: undefined,
+    };
   }
 
   private actorOf(admin: AdminRecord) {

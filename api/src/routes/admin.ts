@@ -9,6 +9,7 @@ import { createDashboardRouter } from "../modules/admin/dashboard/dashboard.rout
 import { createAdminHomepageRouter } from "../modules/homepage/homepage.routes.js";
 import { createAdminMerchantRouter } from "../modules/admin/merchants/adminMerchant.routes.js";
 import { createLeaderboardRouter } from "../modules/admin/leaderboard/leaderboard.routes.js";
+import { createTeamRouter } from "../modules/admin/team/team.routes.js";
 import { createAdminOtpRouter } from "../modules/otp/adminOtp.routes.js";
 import { createParticipantsRouter } from "../modules/admin/participants/participants.routes.js";
 
@@ -22,9 +23,12 @@ export function createAdminRouter({ controllers, middleware, config }: Container
   router.use("/auth", createAdminAuthRouter(controllers.adminAuth, middleware.adminAuth, config));
 
   router.use(middleware.adminAuth.requireAdmin);
+  // A temporary password opens nothing but /auth (where it is changed).
+  router.use(middleware.adminAuth.requireOwnPassword);
   // Every change below is written to the audit log, whatever its outcome.
   router.use(middleware.adminAuditTrail);
   router.use("/audit-logs", createAuditLogRouter(controllers.auditLogs));
+  router.use("/team", createTeamRouter(controllers.team, middleware.adminAuth));
   router.use("/dashboard", createDashboardRouter(controllers.dashboard));
   router.use("/campaigns", createLeaderboardRouter(controllers.leaderboard, middleware.adminAuth));
   router.use(

@@ -18,6 +18,7 @@ describe("POST /v1/admin/auth/login", () => {
       email: "admin@example.com",
       role: "admin",
       twoFactorEnabled: false,
+      mustChangePassword: false,
     });
     expect(JSON.stringify(res.body)).not.toContain("passwordHash");
     const cookie = (res.headers["set-cookie"] as unknown as string[]).join(";");
