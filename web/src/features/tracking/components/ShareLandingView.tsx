@@ -52,7 +52,7 @@ export async function ShareLandingView({ landing }: { landing: ShareLanding }) {
             alt={t.offers.bannerAlt(offer.merchantName)}
             sizes="(min-width: 480px) 400px, calc(100vw - 51px)"
             priority
-            className="aspect-auto h-[140px] rounded-[20px] shadow-[0_8px_18px_-6px_rgb(226_19_110/0.28)]"
+            className="rounded-[20px] shadow-[0_8px_18px_-6px_rgb(226_19_110/0.28)]"
           />
 
           <div className="flex flex-col gap-3 px-1 pb-1">

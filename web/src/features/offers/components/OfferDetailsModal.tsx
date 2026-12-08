@@ -37,7 +37,7 @@ export function OfferDetailsModal({ titleId, offer, onClose }: OfferDetailsModal
             offer={offer}
             alt={t.offers.bannerAlt(offer.merchantName)}
             sizes="343px"
-            className="motion-safe:animate-banner-zoom aspect-[349/152]"
+            className="motion-safe:animate-banner-zoom"
           />
         </div>
 

@@ -31,6 +31,19 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
   };
 
   const titleId = `offer-${offer.id}-title`;
+  const detailsClassName =
+    "group flex shrink-0 items-center gap-1 rounded-full border border-[#e3126e] px-3 py-1.5 text-[11px] font-medium whitespace-nowrap text-[#e3126e] transition-[background-color,transform] duration-150 hover:bg-[#e3126e]/5 active:scale-95";
+  const detailsLabel = (
+    <>
+      {t.offers.detailsButton}{" "}
+      <span
+        aria-hidden
+        className="inline-block transition-transform duration-200 group-hover:translate-x-0.5"
+      >
+        →
+      </span>
+    </>
+  );
 
   return (
     <article aria-labelledby={titleId} className="h-full">
@@ -40,8 +53,6 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
           alt={t.offers.bannerAlt(offer.merchantName)}
           sizes="(min-width: 1100px) 510px, (min-width: 768px) calc(50vw - 40px), (min-width: 480px) 424px, calc(100vw - 26px)"
           priority={priority}
-          parallax
-          className="aspect-[349/152]"
         />
 
         {/* Offer info */}
@@ -52,19 +63,28 @@ export function OfferCard({ offer, priority }: { offer: Offer; priority?: boolea
             </h3>
             <p className="truncate text-[10.5px] leading-[13px] text-[#73696e]">{offer.subtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => dispatch(modalOpened({ type: "offerDetails", campaignId: offer.id }))}
-            className="group flex shrink-0 items-center gap-1 rounded-full border border-[#e3126e] px-3 py-1.5 text-[11px] font-medium whitespace-nowrap text-[#e3126e] transition-[background-color,transform] duration-150 hover:bg-[#e3126e]/5 active:scale-95"
-          >
-            {t.offers.detailsButton}{" "}
-            <span
-              aria-hidden
-              className="inline-block transition-transform duration-200 group-hover:translate-x-0.5"
+          {/*
+            Goes to the campaign's own offer finder page (set in the admin campaign form);
+            campaigns without one open the details popup instead.
+          */}
+          {offer.offerFinderUrl ? (
+            <a
+              href={offer.offerFinderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={detailsClassName}
             >
-              →
-            </span>
-          </button>
+              {detailsLabel}
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => dispatch(modalOpened({ type: "offerDetails", campaignId: offer.id }))}
+              className={detailsClassName}
+            >
+              {detailsLabel}
+            </button>
+          )}
         </div>
 
         {/* Divider (1px spacer in the design) */}

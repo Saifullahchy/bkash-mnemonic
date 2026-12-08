@@ -22,7 +22,7 @@ export async function HomeSkeleton() {
             aria-hidden
             className="overflow-hidden rounded-[22px] border border-[#dadada] bg-white"
           >
-            <div className="aspect-[349/152] animate-pulse bg-zinc-200" />
+            <div className="aspect-[16/7] animate-pulse bg-zinc-200" />
             <div className="space-y-3 p-3">
               <div className="h-4 w-40 animate-pulse rounded bg-zinc-200" />
               <div className="h-[76px] animate-pulse rounded-xl bg-zinc-100" />

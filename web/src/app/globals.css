@@ -193,29 +193,6 @@
     }
   }
 
-  /* Banner parallax: the image drifts as its card crosses the screen. Driven by
-     scroll position (scroll-driven animation), so there is no JS work while scrolling.
-     Its frames use overflow: clip, not hidden: "hidden" would make each frame its own
-     (non-scrolling) scroll container and freeze the animation. */
-  @supports (animation-timeline: view()) {
-    /* Phones only: the zoom it needs would crop the wider desktop banners. */
-    @media (prefers-reduced-motion: no-preference) and (max-width: 47.99rem) {
-      .banner-parallax {
-        animation: banner-parallax linear both;
-        animation-timeline: view();
-        animation-range: entry 0% exit 100%;
-      }
-    }
-  }
-  @keyframes banner-parallax {
-    from {
-      transform: translateY(-7%) scale(1.14);
-    }
-    to {
-      transform: translateY(7%) scale(1.14);
-    }
-  }
-
   /* Offer details popup: blocks fade up in sequence (delay set inline). */
   @media (prefers-reduced-motion: no-preference) {
     [data-stagger] {
