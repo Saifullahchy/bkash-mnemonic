@@ -25,14 +25,8 @@ export const authApi = baseApi.injectEndpoints({
       query: () => "/auth/session",
       providesTags: ["Session"],
     }),
-    /** `locale` picks the language of the SMS. */
-    loginWithPhone: build.mutation<PhoneLoginResponse, { phone: string; locale: string }>({
-      query: ({ phone, locale }) => ({
-        url: "/auth/phone",
-        method: "POST",
-        params: { lang: locale },
-        body: { phone },
-      }),
+    loginWithPhone: build.mutation<PhoneLoginResponse, { phone: string }>({
+      query: (body) => ({ url: "/auth/phone", method: "POST", body }),
     }),
     verifyOtp: build.mutation<SessionResponse, { phone: string; code: string }>({
       query: (body) => ({ url: "/auth/phone/verify", method: "POST", body }),

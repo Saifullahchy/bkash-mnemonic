@@ -55,9 +55,27 @@ describe("login by SMS code (OTP on)", () => {
     expect(JSON.stringify(stored)).not.toContain(sms.lastCode());
   });
 
-  it("sends the Bangla text for ?lang=bn", async () => {
+  it("sends English by default, whatever language the site is in", async () => {
     const sms = fakeSms();
     await otpApp(sms).post("/v1/auth/phone?lang=bn").send({ phone: PHONE }).expect(200);
+    expect(sms.sent[0]!.message).toMatch(/^Welcome to Share to Win!/);
+  });
+
+  it("sends Bangla once an admin picks it", async () => {
+    await createAdmin();
+    const cookie = await adminCookie();
+    const sms = fakeSms();
+    const current = await otpApp(sms).get("/v1/admin/otp").set("Cookie", cookie).expect(200);
+    expect(current.body.data.language).toBe("en");
+
+    const saved = await otpApp(sms)
+      .put("/v1/admin/otp")
+      .set("Cookie", cookie)
+      .send({ ...current.body.data.messages, language: "bn" })
+      .expect(200);
+    expect(saved.body.data.language).toBe("bn");
+
+    await otpApp(sms).post("/v1/auth/phone").send({ phone: PHONE }).expect(200);
     expect(sms.sent[0]!.message).toMatch(/আপনার OTP কোড: \d{6}।/);
   });
 
@@ -191,7 +209,11 @@ describe("admin OTP SMS texts", () => {
     const saved = await otpApp(sms)
       .put("/v1/admin/otp")
       .set("Cookie", cookie)
-      .send({ en: "Code {OTP} for Share to Win", bn: initial.body.data.defaults.bn })
+      .send({
+        en: "Code {OTP} for Share to Win",
+        bn: initial.body.data.defaults.bn,
+        language: "en",
+      })
       .expect(200);
     expect(saved.body.data.messages.en).toBe("Code {OTP} for Share to Win");
 
@@ -205,7 +227,7 @@ describe("admin OTP SMS texts", () => {
     const res = await testApp()
       .put("/v1/admin/otp")
       .set("Cookie", cookie)
-      .send({ en: "Your code is on its way", bn: "কোড: {OTP}" })
+      .send({ en: "Your code is on its way", bn: "কোড: {OTP}", language: "en" })
       .expect(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
   });
@@ -217,7 +239,7 @@ describe("admin OTP SMS texts", () => {
     await testApp()
       .put("/v1/admin/otp")
       .set("Cookie", cookie)
-      .send({ en: "Code {OTP}", bn: "কোড {OTP}" })
+      .send({ en: "Code {OTP}", bn: "কোড {OTP}", language: "en" })
       .expect(403);
   });
 });

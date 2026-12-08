@@ -63,7 +63,15 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
     // attributes to <html>/<body> before React loads, and SmoothScroll adds classes
     // to <html>. This only ignores attribute differences on these two tags; real
     // mismatches inside the page are still reported.
-    <html lang={locale} className={cn(inter.variable, bengali.variable)} suppressHydrationWarning>
+    // translate="no": the site has its own Bangla/English switch. A browser's page
+    // translation rewrites the text React is managing, which freezes live text
+    // (countdowns, button states) and can crash updates.
+    <html
+      lang={locale}
+      translate="no"
+      className={cn(inter.variable, bengali.variable)}
+      suppressHydrationWarning
+    >
       {/* Phones/small tablets: a centered phone-width column. Desktop (md+): full width; each section is limited to --page-width. */}
       <body className="min-h-dvh bg-white font-sans" suppressHydrationWarning>
         <div className="bg-surface relative mx-auto flex min-h-dvh w-full max-w-[448px] flex-col shadow-[0_0_40px_-12px_rgb(0_0_0/0.15)] md:max-w-none md:shadow-none">

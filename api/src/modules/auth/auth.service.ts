@@ -1,5 +1,4 @@
 import { NotFoundError } from "../../core/errors/AppError.js";
-import { DEFAULT_LOCALE, type Locale } from "../../core/i18n/locale.js";
 import type { Clock } from "../../core/utils/clock.js";
 import type { SessionTokens } from "../../core/security/sessionTokens.js";
 import type { ActivityService } from "../activity/activity.service.js";
@@ -47,14 +46,9 @@ export class AuthService {
   /**
    * `binding` ties this browser + device to the participant, so their own
    * opens of their own links are recognised as self-opens later.
-   * `locale` picks the language of the SMS.
    */
-  async loginWithPhone(
-    phone: string,
-    binding: Binding = {},
-    locale: Locale = DEFAULT_LOCALE,
-  ): Promise<LoginResult | OtpPending> {
-    if (this.otp) return { otp: await this.otp.request(phone, locale) };
+  async loginWithPhone(phone: string, binding: Binding = {}): Promise<LoginResult | OtpPending> {
+    if (this.otp) return { otp: await this.otp.request(phone) };
     return this.logIn(phone, binding, false);
   }
 

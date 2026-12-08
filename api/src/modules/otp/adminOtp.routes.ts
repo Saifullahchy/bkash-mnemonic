@@ -4,7 +4,7 @@ import { sendSuccess } from "../../core/http/apiResponse.js";
 import { setNoStore } from "../../core/http/cache.js";
 import type { AdminAuthMiddleware } from "../../middlewares/adminAuth.js";
 import { validate, validated } from "../../middlewares/validate.js";
-import { OTP_MESSAGE_MAX_LENGTH, OTP_PLACEHOLDER } from "./otp.model.js";
+import { OTP_LANGUAGES, OTP_MESSAGE_MAX_LENGTH, OTP_PLACEHOLDER } from "./otp.model.js";
 import type { OtpService } from "./otp.service.js";
 
 const messageSchema = (language: string) =>
@@ -22,7 +22,14 @@ const messageSchema = (language: string) =>
     );
 
 export const saveOtpMessagesSchema = {
-  body: z.object({ en: messageSchema("English"), bn: messageSchema("Bangla") }).strict(),
+  body: z
+    .object({
+      en: messageSchema("English"),
+      bn: messageSchema("Bangla"),
+      /** Which of the two every login SMS is sent in. */
+      language: z.enum(OTP_LANGUAGES),
+    })
+    .strict(),
 };
 
 /** How login codes are delivered right now (set by the server's environment, not here). */

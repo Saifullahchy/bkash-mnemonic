@@ -40,12 +40,19 @@ export const DEFAULT_OTP_MESSAGES = {
   bn: "Share to Win-এ আপনাকে স্বাগতম! আপনার OTP কোড: {OTP}। কোডটি ব্যবহার করে ভেরিফিকেশন সম্পন্ন করুন। নিরাপত্তার জন্য কোডটি কারও সাথে শেয়ার করবেন না।",
 } as const;
 
+export const OTP_LANGUAGES = ["en", "bn"] as const;
+export type OtpLanguage = (typeof OTP_LANGUAGES)[number];
+/** English until an admin picks: it is billed as one SMS, Bangla as three. */
+export const DEFAULT_OTP_LANGUAGE: OtpLanguage = "en";
+
 /**
- * Admin-editable login SMS texts (one document). An empty text means "use the built-in
- * one" (DEFAULT_OTP_MESSAGES).
+ * Admin-editable login SMS (one document): which language is sent, and the text in
+ * each. An empty text means "use the built-in one" (DEFAULT_OTP_MESSAGES).
  */
 export interface OtpSettings {
   key: "otp";
+  /** The one language every login SMS is sent in (not the visitor's site language). */
+  language: OtpLanguage;
   messageEn: string;
   messageBn: string;
 }
@@ -55,6 +62,7 @@ export type OtpSettingsRecord = OtpSettings & { _id: Types.ObjectId; updatedAt?:
 const otpSettingsSchema = new Schema<OtpSettings>(
   {
     key: { type: String, enum: ["otp"], required: true, default: "otp" },
+    language: { type: String, enum: OTP_LANGUAGES, default: DEFAULT_OTP_LANGUAGE },
     messageEn: { type: String, default: "", trim: true, maxlength: OTP_MESSAGE_MAX_LENGTH },
     messageBn: { type: String, default: "", trim: true, maxlength: OTP_MESSAGE_MAX_LENGTH },
   },

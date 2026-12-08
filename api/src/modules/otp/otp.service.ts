@@ -1,15 +1,16 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { logger } from "../../config/logger.js";
 import { AppError } from "../../core/errors/AppError.js";
-import type { Locale } from "../../core/i18n/locale.js";
 import type { SmsSender } from "../../core/sms/smsSender.js";
 import type { Clock } from "../../core/utils/clock.js";
 import {
+  DEFAULT_OTP_LANGUAGE,
   DEFAULT_OTP_MESSAGES,
   OTP_PLACEHOLDER,
   OtpCodeModel,
   OtpSettingsModel,
   type OtpCodeRecord,
+  type OtpLanguage,
   type OtpSettingsRecord,
 } from "./otp.model.js";
 
@@ -30,6 +31,8 @@ export interface OtpChallenge {
 }
 
 export interface OtpMessagesDto {
+  /** The language login SMS are sent in, chosen in the admin panel. */
+  language: OtpLanguage;
   /** The texts in use: the admin's own, or the built-in one where none was saved. */
   messages: { en: string; bn: string };
   defaults: { en: string; bn: string };
@@ -76,7 +79,7 @@ export class OtpService {
     private readonly config: OtpConfig,
   ) {}
 
-  async request(phone: string, locale: Locale): Promise<OtpChallenge> {
+  async request(phone: string): Promise<OtpChallenge> {
     const now = this.clock.now();
     const existing = await OtpCodeModel.findOne({ phone }).lean<OtpCodeRecord>().exec();
     if (existing) {
@@ -99,9 +102,9 @@ export class OtpService {
       { upsert: true },
     ).exec();
 
-    const { messages } = await this.getMessages();
+    const { messages, language } = await this.getMessages();
     try {
-      await this.sms.send(phone, messages[locale].replaceAll(OTP_PLACEHOLDER, code));
+      await this.sms.send(phone, messages[language].replaceAll(OTP_PLACEHOLDER, code));
     } catch (error) {
       // Nothing arrived, so don't make the visitor wait out the resend timer.
       await OtpCodeModel.deleteOne({ phone }).exec();
@@ -136,6 +139,7 @@ export class OtpService {
   async getMessages(): Promise<OtpMessagesDto> {
     const saved = await settingsOf();
     return {
+      language: saved?.language ?? DEFAULT_OTP_LANGUAGE,
       messages: {
         en: saved?.messageEn || DEFAULT_OTP_MESSAGES.en,
         bn: saved?.messageBn || DEFAULT_OTP_MESSAGES.bn,
@@ -145,12 +149,17 @@ export class OtpService {
   }
 
   /** Saving the built-in text (or nothing) stores "", so later changes to the built-in one apply. */
-  async saveMessages(input: { en: string; bn: string }): Promise<OtpMessagesDto> {
+  async saveMessages(input: {
+    en: string;
+    bn: string;
+    language: OtpLanguage;
+  }): Promise<OtpMessagesDto> {
     const stored = (text: string, fallback: string) => (text === fallback ? "" : text);
     await OtpSettingsModel.updateOne(
       { key: "otp" },
       {
         $set: {
+          language: input.language,
           messageEn: stored(input.en.trim(), DEFAULT_OTP_MESSAGES.en),
           messageBn: stored(input.bn.trim(), DEFAULT_OTP_MESSAGES.bn),
         },

@@ -11,6 +11,8 @@ export interface OtpSettings {
   enabled: boolean;
   /** "bulksmsbd" sends real SMS; "log" only writes codes to the server log. */
   driver: "bulksmsbd" | "log";
+  /** The language every login SMS is sent in. */
+  language: keyof OtpMessages;
   /** The texts in use. */
   messages: OtpMessages;
   /** The built-in texts. */
@@ -23,7 +25,7 @@ export const otpApi = baseApi.injectEndpoints({
       query: () => "/admin/otp",
       providesTags: ["OtpSettings"],
     }),
-    saveOtpMessages: build.mutation<OtpSettings, OtpMessages>({
+    saveOtpMessages: build.mutation<OtpSettings, OtpMessages & { language: keyof OtpMessages }>({
       query: (body) => ({ url: "/admin/otp", method: "PUT", body }),
       // Show the answer straight away (no refetch flicker).
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {

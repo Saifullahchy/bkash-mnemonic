@@ -79,7 +79,7 @@ export function OtpStep({ titleId, phone, resendInSeconds, onChangeNumber }: Otp
   const resend = async () => {
     setError(null);
     setNotice(null);
-    const result = await loginWithPhone({ phone, locale });
+    const result = await loginWithPhone({ phone });
     if ("error" in result) {
       const wait = errorDetail(result.error, "retryAfterSeconds");
       if (wait !== undefined) setSecondsLeft(wait);
@@ -170,7 +170,8 @@ export function OtpStep({ titleId, phone, resendInSeconds, onChangeNumber }: Otp
         className="flex h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#e2136e] px-4 text-sm leading-[normal] font-bold text-white shadow-[0_6px_18px_-6px_rgb(74_25_48/0.08)] transition-colors hover:bg-[#c70f60] disabled:opacity-70"
       >
         {verifying && <Loader2 className="size-4 animate-spin" aria-hidden />}
-        {verifying ? t.login.otp.verifying : t.login.otp.verify}
+        {/* In a span so the spinner goes next to an element (see PhoneLoginModal). */}
+        <span>{verifying ? t.login.otp.verifying : t.login.otp.verify}</span>
       </button>
 
       <div className="flex items-center justify-between gap-3 text-xs leading-[normal] font-medium">
@@ -187,11 +188,13 @@ export function OtpStep({ titleId, phone, resendInSeconds, onChangeNumber }: Otp
           disabled={waiting || resending}
           className="text-[#e2136e] underline disabled:text-[#8e8589] disabled:no-underline"
         >
-          {resending
-            ? t.login.otp.resending
-            : waiting
-              ? t.login.otp.resendIn(formatNumber(secondsLeft, locale))
-              : t.login.otp.resend}
+          <span>
+            {resending
+              ? t.login.otp.resending
+              : waiting
+                ? t.login.otp.resendIn(formatNumber(secondsLeft, locale))
+                : t.login.otp.resend}
+          </span>
         </button>
       </div>
     </form>

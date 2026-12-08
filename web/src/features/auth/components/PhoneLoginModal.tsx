@@ -25,7 +25,7 @@ interface PhoneLoginModalProps {
 
 export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
   const dispatch = useAppDispatch();
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   /** Set once a code was sent by SMS: the popup then asks for the code. */
   const [challenge, setChallenge] = useState<{ phone: string; resendInSeconds: number } | null>(
     null,
@@ -51,7 +51,7 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
   const accepted = useWatch({ control, name: "acceptedTerms" });
 
   const onSubmit = async ({ phone }: PhoneLoginValues) => {
-    const result = await loginWithPhone({ phone, locale });
+    const result = await loginWithPhone({ phone });
     if ("error" in result) {
       // A code went to this number moments ago (popup closed and reopened): ask for that one.
       if (getApiErrorCode(result.error) === "OTP_RESEND_WAIT") {
@@ -160,7 +160,10 @@ export function PhoneLoginModal({ titleId, onClose }: PhoneLoginModalProps) {
             className="flex h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#e2136e] px-4 text-sm leading-[normal] font-bold text-white shadow-[0_6px_18px_-6px_rgb(74_25_48/0.08)] transition-colors hover:bg-[#c70f60] disabled:opacity-70"
           >
             {isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {isSubmitting ? t.login.submitting : t.login.submit}
+            {/* In a span: the spinner is then inserted next to an element, which still works
+                when a browser translator has replaced the text itself (a bare text node
+                made React throw "insertBefore … is not a child of this node"). */}
+            <span>{isSubmitting ? t.login.submitting : t.login.submit}</span>
           </button>
 
           {/* Agreement */}

@@ -20,6 +20,10 @@ import {
 const PLACEHOLDER = "{OTP}";
 const MAX_LENGTH = 320;
 const SAMPLE_CODE = "123456";
+const LANGUAGES = [
+  ["en", "English"],
+  ["bn", "Bangla"],
+] as const;
 
 /**
  * How many SMS a text is billed as. Plain English letters, digits and common punctuation
@@ -43,7 +47,7 @@ function problemWith(text: string, language: string): string | undefined {
 }
 
 /**
- * Admin "OTP SMS": the text messages that carry the login code, one per site language.
+ * Admin "OTP SMS": which language the login code SMS is sent in, and its text in each.
  * Whether codes are asked for at all, and which provider sends them, is set on the
  * server and only shown here.
  */
@@ -68,7 +72,10 @@ export function OtpScreen() {
         </SectionCard>
       ) : (
         // Remount when saved texts change, so the form starts from what is stored.
-        <OtpForm key={`${data.messages.en}\n${data.messages.bn}`} settings={data} />
+        <OtpForm
+          key={`${data.language}\n${data.messages.en}\n${data.messages.bn}`}
+          settings={data}
+        />
       )}
     </>
   );
@@ -80,21 +87,25 @@ function OtpForm({ settings }: { settings: OtpSettings }) {
   const canEdit = me?.role === "admin";
   const [save, { isLoading: saving }] = useSaveOtpMessagesMutation();
   const [values, setValues] = useState<OtpMessages>(settings.messages);
+  const [language, setLanguage] = useState(settings.language);
   const [showErrors, setShowErrors] = useState(false);
 
   const errors = {
     en: problemWith(values.en, "English"),
     bn: problemWith(values.bn, "Bangla"),
   };
-  const dirty = values.en !== settings.messages.en || values.bn !== settings.messages.bn;
+  const dirty =
+    language !== settings.language ||
+    values.en !== settings.messages.en ||
+    values.bn !== settings.messages.bn;
   const isDefault = values.en === settings.defaults.en && values.bn === settings.defaults.bn;
 
   const submit = async () => {
     setShowErrors(true);
     if (errors.en || errors.bn) return;
-    const result = await save({ en: values.en.trim(), bn: values.bn.trim() });
+    const result = await save({ en: values.en.trim(), bn: values.bn.trim(), language });
     if (result.error) toast.error(getApiErrorMessage(result.error));
-    else toast.success("OTP messages saved");
+    else toast.success("OTP SMS settings saved");
   };
 
   return (
@@ -102,21 +113,53 @@ function OtpForm({ settings }: { settings: OtpSettings }) {
       <StatusCard settings={settings} />
 
       <SectionCard
+        title="SMS language"
+        description="Every login code is sent in this language, whichever language the visitor has the site in."
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <div
+            role="radiogroup"
+            aria-label="SMS language"
+            className="inline-flex rounded-full bg-[#f7f5f6] p-1"
+          >
+            {LANGUAGES.map(([key, name]) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={language === key}
+                disabled={!canEdit}
+                onClick={() => setLanguage(key)}
+                className={cn(
+                  "h-9 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed",
+                  "focus-visible:ring-2 focus-visible:ring-[#e2136e] focus-visible:ring-offset-2 focus-visible:outline-none",
+                  language === key
+                    ? "bg-[#e2136e] text-white shadow-sm"
+                    : "text-[#5d5358] hover:text-[#21181c]",
+                )}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-[#8e8589]">
+            Billed as about <strong>{smsParts(values[language]).parts} SMS</strong> per login with
+            the current {language === "en" ? "English" : "Bangla"} text.
+          </p>
+        </div>
+      </SectionCard>
+
+      <SectionCard
         title="Message text"
-        description={`${PLACEHOLDER} is replaced by the 6-digit code. Visitors get the message in the language the site is showing.`}
+        description={`${PLACEHOLDER} is replaced by the 6-digit code. Only the selected language is sent; the other text is kept for when you switch.`}
       >
         <div className="flex flex-col gap-6">
-          {(
-            [
-              ["en", "English message"],
-              ["bn", "Bangla message"],
-            ] as const
-          ).map(([key, label]) => {
+          {LANGUAGES.map(([key, name]) => {
             const { parts, unicode } = smsParts(values[key]);
             return (
               <TextAreaField
                 key={key}
-                label={label}
+                label={`${name} message${language === key ? " (being sent)" : ""}`}
                 required
                 rows={4}
                 maxLength={MAX_LENGTH}
@@ -154,7 +197,7 @@ function OtpForm({ settings }: { settings: OtpSettings }) {
                 Use the built-in text
               </Button>
               <Button disabled={!dirty || saving} onClick={() => void submit()}>
-                {saving ? "Saving…" : "Save messages"}
+                {saving ? "Saving…" : "Save changes"}
               </Button>
             </div>
           ) : (

@@ -9,7 +9,6 @@ import {
 import type { SessionTokens } from "../../core/security/sessionTokens.js";
 import { validated } from "../../middlewares/validate.js";
 import { visitorOf } from "../../middlewares/visitor.js";
-import { localeOf } from "../../core/i18n/locale.js";
 import { phoneLoginSchema, verifyOtpSchema } from "./auth.schema.js";
 import type { AuthService, LoginResult } from "./auth.service.js";
 
@@ -22,16 +21,14 @@ export class AuthController {
   /**
    * Logs the number in, or (OTP on) sends it a code: then `participant` is null and
    * `otp` tells the form how long the code lasts and when it can be sent again.
-   * `?lang=bn` sends the Bangla SMS.
    */
   loginWithPhone = async (req: Request, res: Response): Promise<void> => {
     const { body } = validated(req, phoneLoginSchema);
     const visitor = visitorOf(req);
-    const result = await this.service.loginWithPhone(
-      body.phone,
-      { visitorId: visitor.id, deviceHash: visitor.deviceHash },
-      localeOf(req),
-    );
+    const result = await this.service.loginWithPhone(body.phone, {
+      visitorId: visitor.id,
+      deviceHash: visitor.deviceHash,
+    });
     setNoStore(res);
     if ("otp" in result) sendSuccess(res, { participant: null, otp: result.otp });
     else this.sendSession(res, result);
