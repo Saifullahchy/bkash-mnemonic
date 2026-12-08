@@ -54,6 +54,8 @@ export interface AuditLogDto {
 export interface AuditLogFilter {
   adminId?: string;
   action?: string;
+  /** Every action of one area, e.g. "auth" matches "auth.login" and "auth.2fa". */
+  area?: string;
   outcome?: AuditOutcome;
   ip?: string;
   from?: Date;
@@ -115,6 +117,8 @@ export class AuditLogService {
       query.adminId = new Types.ObjectId(filter.adminId);
     }
     if (filter.action) query.action = filter.action;
+    // The route only lets [a-z0-9-] through, so this is a plain anchored prefix.
+    else if (filter.area) query.action = new RegExp(`^${filter.area}\\.`);
     if (filter.outcome) query.outcome = filter.outcome;
     if (filter.ip) query.ip = filter.ip;
     if (filter.from || filter.to) {

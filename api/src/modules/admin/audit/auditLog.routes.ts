@@ -13,6 +13,12 @@ const listAuditLogsSchema = {
     .object({
       adminId: z.string().trim().max(64).optional(),
       action: z.string().trim().max(80).optional(),
+      /** First part of the action: "auth", "campaigns", "team"… */
+      area: z
+        .string()
+        .trim()
+        .regex(/^[a-z0-9-]{1,40}$/)
+        .optional(),
       outcome: z.enum(AUDIT_OUTCOMES).optional(),
       ip: z.string().trim().max(64).optional(),
       from: z.coerce.date().optional(),

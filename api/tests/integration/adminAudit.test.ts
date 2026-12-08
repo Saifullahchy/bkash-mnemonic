@@ -313,6 +313,21 @@ describe("GET /v1/admin/audit-logs", () => {
     ).toBe(true);
   });
 
+  it("filters by area: every action that starts with it, and nothing else", async () => {
+    const { rootCookie } = await team();
+    const all = await list(rootCookie).expect(200);
+    const auth = await list(rootCookie, "?area=auth").expect(200);
+    expect(auth.body.meta.total).toBeGreaterThan(0);
+    expect(auth.body.data.every((e: { action: string }) => e.action.startsWith("auth."))).toBe(
+      true,
+    );
+    const rest = all.body.data.filter((e: { action: string }) => !e.action.startsWith("auth."));
+    expect(auth.body.meta.total + rest.length).toBe(all.body.meta.total);
+    expect((await list(rootCookie, "?area=aut").expect(200)).body.meta.total).toBe(0);
+    await list(rootCookie, "?area=.*").expect(400);
+    await list(rootCookie, "?area=Auth").expect(400);
+  });
+
   it("rejects unknown filters, needs a session, and cannot be written to", async () => {
     const { rootCookie } = await team();
     await list(rootCookie, "?limit=1000").expect(400);

@@ -17,6 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/terms", label: "Terms & Conditions", icon: "/images/icons/nav-file.svg" },
   { href: "/otp", label: "OTP SMS", icon: "/images/icons/act-phone.svg" },
   { href: "/export", label: "Export Data", icon: "/images/icons/nav-dl.svg" },
+  { href: "/activity", label: "Activity Log", icon: "/images/icons/clock.svg" },
   { href: "/team", label: "Team", icon: "/images/icons/shield.svg", superAdminOnly: true },
   { href: "/security", label: "Security", icon: "/images/icons/lock.svg", superAdminOnly: true },
 ];
