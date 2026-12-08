@@ -1,6 +1,13 @@
 import type { Request, RequestHandler } from "express";
 import { AppError, ForbiddenError, UnauthorizedError } from "../core/errors/AppError.js";
-import { ADMIN_SESSION_COOKIE, readCookie } from "../core/http/cookies.js";
+import {
+  ADMIN_CHALLENGE_COOKIE,
+  ADMIN_SESSION_COOKIE,
+  adminCookieOptions,
+  readCookie,
+} from "../core/http/cookies.js";
+import { networkKey } from "../core/utils/network.js";
+import { requestContext } from "../modules/admin/audit/auditLog.service.js";
 import type { SessionTokens } from "../core/security/sessionTokens.js";
 import { hasRole, type AdminRole } from "../modules/admin/admin.model.js";
 import {
@@ -24,6 +31,21 @@ export interface AdminAuthMiddleware {
   requireOwnPassword: RequestHandler;
 }
 
+/**
+ * `twoFactor: "code"` = a login challenge was issued: an authenticator code is enough
+ * to carry on. null = sign in again from the start.
+ */
+export class NetworkChangedError extends AppError {
+  constructor(twoFactor: "code" | null) {
+    super(
+      "Your network changed since you signed in. Please confirm it is you.",
+      401,
+      "NETWORK_CHANGED",
+      { twoFactor },
+    );
+  }
+}
+
 export class PasswordChangeRequiredError extends AppError {
   constructor() {
     super("Set your own password before using the panel.", 403, "PASSWORD_CHANGE_REQUIRED");
@@ -39,12 +61,31 @@ export class PasswordChangeRequiredError extends AppError {
 export function createAdminAuthMiddleware(
   tokens: SessionTokens,
   service: AdminAuthService,
+  options: {
+    /** Refuse a session used from another network than the one it was started on. */
+    ipRecheck: boolean;
+    challengeMaxAgeMs: number;
+  },
 ): AdminAuthMiddleware {
   return {
-    requireAdmin: async (req, _res, next) => {
+    requireAdmin: async (req, res, next) => {
       const claims = await tokens.verifySubject(readCookie(req, ADMIN_SESSION_COOKIE));
       const admin = claims ? await service.getActiveAdmin(claims.subjectId, claims.version) : null;
-      if (!admin) throw new UnauthorizedError("Please sign in to the admin panel");
+      if (!claims || !admin) throw new UnauthorizedError("Please sign in to the admin panel");
+
+      // Sessions from before networks were recorded carry none and are let through.
+      const here = networkKey(req.ip ?? "");
+      if (options.ipRecheck && claims.network && here && claims.network !== here) {
+        const challenge = await service.networkChanged(admin, claims, requestContext(req));
+        if (challenge) {
+          res.cookie(
+            ADMIN_CHALLENGE_COOKIE,
+            challenge,
+            adminCookieOptions(options.challengeMaxAgeMs),
+          );
+        }
+        throw new NetworkChangedError(challenge ? "code" : null);
+      }
       req.admin = toAdminDto(admin);
       next();
     },

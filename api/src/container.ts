@@ -26,6 +26,7 @@ import { ExportsService } from "./modules/admin/exports/exports.service.js";
 import { ReportService } from "./modules/admin/exports/report.service.js";
 import { AdminAuthService } from "./modules/admin/auth/adminAuth.service.js";
 import { TeamController } from "./modules/admin/team/team.routes.js";
+import { SignInService } from "./modules/admin/signIns/signIn.service.js";
 import { TeamService } from "./modules/admin/team/team.service.js";
 import { TwoFactorService } from "./modules/admin/auth/twoFactor.service.js";
 import { ChallengeTokens } from "./core/security/challengeTokens.js";
@@ -101,6 +102,8 @@ export interface ContainerOverrides {
   otpEnabled?: boolean;
   /** Force the authenticator step for every admin on/off (tests); defaults to ADMIN_2FA_REQUIRED. */
   admin2faRequired?: boolean;
+  /** Tie admin sessions to the network they started on (tests); defaults to ADMIN_IP_RECHECK. */
+  adminIpRecheck?: boolean;
   /** Rate-limit store; defaults to Redis when connected (REDIS_URL), else in-memory. */
   rateLimitStore?: RateLimitStoreFactory;
 }
@@ -241,6 +244,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     env.PUBLIC_SITE_URL,
   );
   const auditLogService = new AuditLogService();
+  const signInService = new SignInService();
   const loginChallenges = new ChallengeTokens(env.ADMIN_SESSION_SECRET, LOGIN_CHALLENGE_SECONDS);
   const adminAuthService = new AdminAuthService(
     adminRepository,
@@ -250,6 +254,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     env.ADMIN_REMEMBER_DAYS,
     overrides.admin2faRequired ?? env.ADMIN_2FA_REQUIRED,
     auditLogService,
+    signInService,
   );
   const twoFactorService = new TwoFactorService(
     adminRepository,
@@ -316,17 +321,21 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     middleware: {
       auth: createAuthMiddleware(sessionTokens),
       visitor: createVisitorContext(fingerprinter),
-      adminAuth: createAdminAuthMiddleware(adminTokens, adminAuthService),
+      adminAuth: createAdminAuthMiddleware(adminTokens, adminAuthService, {
+        ipRecheck: overrides.adminIpRecheck ?? env.ADMIN_IP_RECHECK,
+        challengeMaxAgeMs: loginChallenges.maxAgeMs,
+      }),
       adminAuditTrail: createAuditTrail(auditLogService),
     },
     controllers: {
       adminAuth: new AdminAuthController(
         adminAuthService,
         twoFactorService,
+        signInService,
         loginChallenges.maxAgeMs,
       ),
       auditLogs: new AuditLogController(auditLogService),
-      team: new TeamController(new TeamService(adminRepository, clock)),
+      team: new TeamController(new TeamService(adminRepository, clock), signInService),
       adminCampaigns: new AdminCampaignController(adminCampaignService),
       adminContent: new AdminContentController(contentService),
       adminMerchants: new AdminMerchantController(merchantService),

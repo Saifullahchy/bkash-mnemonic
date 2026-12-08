@@ -8,6 +8,16 @@ export interface SessionClaims {
    * tokens issued without one, which matches an account that was never signed out.
    */
   version: number;
+  /** Network the session was started from (admin tokens); null when not recorded. */
+  network: string | null;
+  /** "Keep me signed in" was ticked when the session started. */
+  remember: boolean;
+}
+
+/** Extra facts stamped into an admin session token. */
+export interface SessionStamp {
+  network?: string;
+  remember?: boolean;
 }
 
 /** Participant session (offer site). */
@@ -53,8 +63,17 @@ export class SessionTokens {
     return claims ? { participantId: claims.subjectId } : null;
   }
 
-  signSubject(subjectId: string, ttlSeconds = this.ttlSeconds, version = 0): Promise<string> {
-    return new SignJWT(version > 0 ? { ver: version } : {})
+  signSubject(
+    subjectId: string,
+    ttlSeconds = this.ttlSeconds,
+    version = 0,
+    stamp: SessionStamp = {},
+  ): Promise<string> {
+    return new SignJWT({
+      ...(version > 0 ? { ver: version } : {}),
+      ...(stamp.network ? { net: stamp.network } : {}),
+      ...(stamp.remember ? { rem: true } : {}),
+    })
       .setProtectedHeader({ alg: ALGORITHM })
       .setSubject(subjectId)
       .setIssuer(ISSUER)
@@ -75,7 +94,12 @@ export class SessionTokens {
       });
       if (!payload.sub) return null;
       const version = typeof payload.ver === "number" ? payload.ver : 0;
-      return { subjectId: payload.sub, version };
+      return {
+        subjectId: payload.sub,
+        version,
+        network: typeof payload.net === "string" ? payload.net : null,
+        remember: payload.rem === true,
+      };
     } catch (error) {
       if (error instanceof joseErrors.JOSEError) return null;
       throw error;

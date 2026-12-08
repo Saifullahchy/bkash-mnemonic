@@ -12,6 +12,7 @@ import { currentAdmin } from "../../../middlewares/adminAuth.js";
 import { validated } from "../../../middlewares/validate.js";
 import { requestContext } from "../audit/auditLog.service.js";
 import type { AdminAuthService, AdminSession } from "./adminAuth.service.js";
+import type { SignInService } from "../signIns/signIn.service.js";
 import type { TwoFactorService } from "./twoFactor.service.js";
 
 export const adminLoginSchema = {
@@ -46,6 +47,7 @@ export class AdminAuthController {
   constructor(
     private readonly service: AdminAuthService,
     private readonly twoFactor: TwoFactorService,
+    private readonly signIns: SignInService,
     /** How long the password step stays good for the second step. */
     private readonly challengeMaxAgeMs: number,
   ) {}
@@ -155,6 +157,12 @@ export class AdminAuthController {
     );
     this.startSession(res, session);
     sendSuccess(res, { admin: session.admin });
+  };
+
+  /** GET /sign-ins: the networks this account has signed in from. */
+  signInPlaces = async (req: Request, res: Response): Promise<void> => {
+    setNoStore(res);
+    sendSuccess(res, await this.signIns.list(currentAdmin(req).id, req.ip ?? ""));
   };
 
   me = (req: Request, res: Response): void => {

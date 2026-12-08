@@ -12,6 +12,7 @@ import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import { isSuperAdmin, ROLE_LABELS, useMeQuery, type AdminRole } from "@/features/auth/api/authApi";
+import { SignInPlaces } from "@/features/auth/components/SignInPlaces";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { openDialog } from "@/lib/dialog";
@@ -19,6 +20,7 @@ import { initials, timeAgo } from "@/lib/formatters";
 import {
   useAddMemberMutation,
   useListTeamQuery,
+  useMemberSignInPlacesQuery,
   useResetMemberPasswordMutation,
   useResetMemberTwoFactorMutation,
   useSignOutMemberMutation,
@@ -56,7 +58,7 @@ function Modal({
       ref={ref}
       onClose={onClose}
       aria-label={title}
-      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-visible rounded-2xl bg-white p-0 shadow-xl"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg overflow-visible rounded-2xl bg-white p-0 shadow-xl"
     >
       {open && (
         <div className="p-6">
@@ -204,6 +206,25 @@ function AddMemberForm({
   );
 }
 
+function MemberSignIns({ member, onClose }: { member: TeamMember; onClose: () => void }) {
+  const { data, isLoading } = useMemberSignInPlacesQuery(member.id, {
+    refetchOnMountOrArgChange: true,
+  });
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-muted text-sm">
+        Networks {member.name} has signed in from, most recent first.
+      </p>
+      <div className="scrollbar-pink max-h-[50vh] overflow-y-auto">
+        <SignInPlaces places={data} loading={isLoading} />
+      </div>
+      <Button variant="secondary" onClick={onClose} className="self-end">
+        Close
+      </Button>
+    </div>
+  );
+}
+
 type Pending =
   | { kind: "role"; member: TeamMember; role: AdminRole }
   | { kind: "access"; member: TeamMember }
@@ -276,6 +297,7 @@ export function TeamScreen() {
 
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [history, setHistory] = useState<TeamMember | null>(null);
   const [reveal, setReveal] = useState<{ member: TeamMember; password: string } | null>(null);
   const busy =
     updating.isLoading ||
@@ -331,6 +353,7 @@ export function TeamScreen() {
         onSelect: () => setPending({ kind: "twoFactor", member }),
         disabled: self || !member.twoFactorEnabled,
       },
+      { label: "Sign-in history", onSelect: () => setHistory(member) },
       { label: "Sign out everywhere", onSelect: () => setPending({ kind: "signOut", member }) },
       {
         label: member.isActive ? "Switch off access" : "Switch on access",
@@ -459,6 +482,14 @@ export function TeamScreen() {
             onClose={() => setReveal(null)}
           />
         )}
+      </Modal>
+
+      <Modal
+        open={history !== null}
+        title={history ? `${history.name}: sign-in history` : ""}
+        onClose={() => setHistory(null)}
+      >
+        {history && <MemberSignIns member={history} onClose={() => setHistory(null)} />}
       </Modal>
 
       <ConfirmDialog

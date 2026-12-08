@@ -1,4 +1,4 @@
-import type { AdminRole } from "@/features/auth/api/authApi";
+import type { AdminRole, SignInPlace } from "@/features/auth/api/authApi";
 import { baseApi } from "@/store/baseApi";
 
 export interface TeamMember {
@@ -27,6 +27,9 @@ export const teamApi = baseApi.injectEndpoints({
     listTeam: build.query<TeamMember[], void>({
       query: () => "/admin/team",
       providesTags: ["Team"],
+    }),
+    memberSignInPlaces: build.query<SignInPlace[], string>({
+      query: (id) => `/admin/team/${id}/sign-ins`,
     }),
     addMember: build.mutation<MemberWithPassword, { name: string; email: string; role: AdminRole }>(
       {
@@ -58,6 +61,7 @@ export const teamApi = baseApi.injectEndpoints({
 
 export const {
   useListTeamQuery,
+  useMemberSignInPlacesQuery,
   useAddMemberMutation,
   useUpdateMemberMutation,
   useResetMemberPasswordMutation,

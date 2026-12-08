@@ -30,7 +30,12 @@ export function LoginForm() {
   const [login] = useLoginMutation();
   const [showForgot, setShowForgot] = useState(false);
   /** The second step still to do after a correct password, if any. */
-  const [step, setStep] = useState<"password" | "code" | "setup">("password");
+  // `verify=1`: the session was refused because the network changed, and the API has
+  // already issued a login challenge, so only the authenticator code is asked for.
+  const [step, setStep] = useState<"password" | "code" | "setup">(
+    searchParams.get("verify") === "1" ? "code" : "password",
+  );
+  const moved = searchParams.get("verify") === "1" || searchParams.get("moved") === "1";
   const rememberId = useId();
 
   const {
@@ -89,6 +94,11 @@ export function LoginForm() {
       <span className="grid size-14 place-items-center rounded-2xl bg-[#fce7f0]">
         {icon("lock-26", 26)}
       </span>
+      {moved && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-[18px] text-amber-800">
+          Your network changed since you signed in, so we need to confirm it is you.
+        </p>
+      )}
       {step === "code" && <TwoFactorCodeStep onDone={enterPanel} onRestart={restart} />}
       {step === "setup" && <TwoFactorSetupStep onDone={enterPanel} onRestart={restart} />}
       {step === "password" && (

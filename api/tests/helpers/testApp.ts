@@ -18,6 +18,8 @@ interface TestAppOptions {
   otpEnabled?: boolean;
   /** Authenticator step for every admin; off by default so `adminCookie` stays one request. */
   admin2faRequired?: boolean;
+  /** Tie admin sessions to their network; on by default, as in production. */
+  adminIpRecheck?: boolean;
   /** Captures the SMS the app sends. */
   smsSender?: SmsSender;
   /** Shared rate-limit store (simulates several API instances behind one Redis). */
@@ -38,6 +40,7 @@ export function testApp(nowOrOptions: Date | TestAppOptions = {}) {
         ...(options.rateLimitStore ? { rateLimitStore: options.rateLimitStore } : {}),
         otpEnabled: options.otpEnabled ?? false,
         admin2faRequired: options.admin2faRequired ?? false,
+        adminIpRecheck: options.adminIpRecheck ?? true,
         ...(options.smsSender ? { smsSender: options.smsSender } : {}),
       }),
     ),

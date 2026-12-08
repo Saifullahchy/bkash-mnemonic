@@ -35,6 +35,7 @@ services:
       # Encrypts admins' authenticator secrets; empty = derived from ADMIN_SESSION_SECRET.
       ADMIN_2FA_KEY: ${ADMIN_2FA_KEY:-}
       ADMIN_2FA_REQUIRED: ${ADMIN_2FA_REQUIRED:-true}
+      ADMIN_IP_RECHECK: ${ADMIN_IP_RECHECK:-true}
       OPEN_TOKEN_SECRET: ${OPEN_TOKEN_SECRET:?run ./make-env.sh}
       FINGERPRINT_SALT: ${FINGERPRINT_SALT:?run ./make-env.sh}
       PROXY_SECRET: ${PROXY_SECRET:?run ./make-env.sh}

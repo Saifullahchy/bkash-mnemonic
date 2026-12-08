@@ -1,11 +1,13 @@
 import { AppError, BadRequestError } from "../../../core/errors/AppError.js";
 import { getDummyHash, hashPassword, verifyPassword } from "../../../core/security/passwords.js";
 import type { ChallengeTokens } from "../../../core/security/challengeTokens.js";
-import type { SessionTokens } from "../../../core/security/sessionTokens.js";
+import type { SessionClaims, SessionTokens } from "../../../core/security/sessionTokens.js";
 import type { Clock } from "../../../core/utils/clock.js";
 import type { AdminRecord, AdminRole } from "../admin.model.js";
 import type { AdminRepository } from "../admin.repository.js";
 import type { AuditLogService, RequestContext } from "../audit/auditLog.service.js";
+import type { SignInService } from "../signIns/signIn.service.js";
+import { networkKey } from "../../../core/utils/network.js";
 
 export const MAX_FAILED_LOGINS = 10;
 export const LOCK_DURATION_MS = 15 * 60_000;
@@ -75,6 +77,7 @@ export class AdminAuthService {
     private readonly rememberDays: number,
     private readonly twoFactorRequired: boolean,
     private readonly audit: AuditLogService,
+    private readonly signIns: SignInService,
   ) {}
 
   async login(
@@ -139,13 +142,22 @@ export class AdminAuthService {
     context: RequestContext,
     reason: string | null = null,
   ): Promise<AdminSession> {
-    await this.admins.recordSuccessfulLogin(admin._id, this.clock.now());
+    const now = this.clock.now();
+    await this.admins.recordSuccessfulLogin(admin._id, now);
     const rememberSeconds = this.rememberDays * 24 * 60 * 60;
-    const token = await this.tokens.signSubject(
-      admin._id.toString(),
-      remember ? rememberSeconds : undefined,
-      admin.sessionVersion ?? 0,
-    );
+    const token = await this.signSession(admin, admin.sessionVersion ?? 0, remember, context);
+    if ((await this.signIns.record(admin._id.toString(), context, now)) === "new") {
+      await this.audit.record({
+        actor: this.actorOf(admin),
+        action: "auth.new_ip",
+        outcome: "success",
+        method: "POST",
+        path: LOGIN_PATH,
+        status: 200,
+        reason: "FIRST_SIGN_IN_FROM_THIS_NETWORK",
+        context,
+      });
+    }
     await this.audit.record({
       actor: this.actorOf(admin),
       action: "auth.login",
@@ -244,10 +256,62 @@ export class AdminAuthService {
     const version = (admin.sessionVersion ?? 0) + 1;
     return {
       admin: { ...toAdminDto(admin), mustChangePassword: false },
-      token: await this.tokens.signSubject(me.id, undefined, version),
+      token: await this.signSession(admin, version, false, context),
       cookieMaxAgeMs: undefined,
     };
   }
+
+  /** A session token tied to the network it is issued to. */
+  private signSession(
+    admin: AdminRecord,
+    version: number,
+    remember: boolean,
+    context: RequestContext,
+  ): Promise<string> {
+    return this.tokens.signSubject(
+      admin._id.toString(),
+      remember ? this.rememberDays * 24 * 60 * 60 : undefined,
+      version,
+      { network: networkKey(context.ip), remember },
+    );
+  }
+
+  /**
+   * A session is being used from a network other than the one it was started on.
+   * It is refused; an admin with an authenticator gets a login challenge so that a
+   * code (not the password again) carries them over. Returns that challenge, if any.
+   */
+  async networkChanged(
+    admin: AdminRecord,
+    claims: SessionClaims,
+    context: RequestContext,
+  ): Promise<string | null> {
+    const key = `${admin._id.toString()}|${networkKey(context.ip)}`;
+    const now = this.clock.now().getTime();
+    // A page fires several requests at once: one log entry per move, not one per request.
+    if ((this.reportedMoves.get(key) ?? 0) < now - 60_000) {
+      this.reportedMoves.set(key, now);
+      if (this.reportedMoves.size > 1000) this.reportedMoves.clear();
+      await this.audit.record({
+        actor: this.actorOf(admin),
+        action: "auth.ip_changed",
+        outcome: "failure",
+        method: "GET",
+        path: "/v1/admin",
+        status: 401,
+        reason: `SESSION_STARTED_ON ${claims.network ?? "unknown"}`,
+        context,
+      });
+    }
+    if (!admin.totpEnabledAt) return null;
+    return this.challenges.sign({
+      adminId: admin._id.toString(),
+      version: admin.sessionVersion ?? 0,
+      remember: claims.remember,
+    });
+  }
+
+  private readonly reportedMoves = new Map<string, number>();
 
   private actorOf(admin: AdminRecord) {
     return { id: admin._id.toString(), email: admin.email, name: admin.name };

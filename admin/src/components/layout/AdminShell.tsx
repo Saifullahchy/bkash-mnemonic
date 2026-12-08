@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Spinner } from "@/components/ui/Spinner";
+import { getApiErrorCode } from "@/lib/api/errors";
 import { useMeQuery } from "@/features/auth/api/authApi";
 import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
 import { Sidebar } from "./Sidebar";
@@ -14,7 +15,7 @@ import { Topbar } from "./Topbar";
  * admins are sent back to /login).
  */
 export function AdminShell({ children }: { children: ReactNode }) {
-  const { data: admin, isError } = useMeQuery();
+  const { data: admin, isError, error } = useMeQuery();
   const router = useRouter();
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
@@ -25,8 +26,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    if (isError) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-  }, [isError, pathname, router]);
+    // A changed network is sent to the code step by the API layer (store/baseApi.ts).
+    if (isError && getApiErrorCode(error) !== "NETWORK_CHANGED") {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [isError, error, pathname, router]);
 
   if (!admin) {
     return (

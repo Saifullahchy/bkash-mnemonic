@@ -83,6 +83,11 @@ const envFields = z.object({
     .refine((value) => value === undefined || value.length >= 32, {
       message: "ADMIN_2FA_KEY must be at least 32 characters",
     }),
+  /**
+   * On = a session only works from the network it was started on. From anywhere else
+   * the admin is asked for an authenticator code again (or to sign in again).
+   */
+  ADMIN_IP_RECHECK: booleanString,
   /** Account name shown in the authenticator app. */
   ADMIN_2FA_ISSUER: z.string().trim().min(1).max(40).default("Mnemonic Admin"),
 

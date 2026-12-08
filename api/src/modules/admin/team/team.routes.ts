@@ -5,6 +5,7 @@ import { setNoStore } from "../../../core/http/cache.js";
 import { currentAdmin, type AdminAuthMiddleware } from "../../../middlewares/adminAuth.js";
 import { validate, validated } from "../../../middlewares/validate.js";
 import { ADMIN_ROLES } from "../admin.model.js";
+import type { SignInService } from "../signIns/signIn.service.js";
 import type { TeamService } from "./team.service.js";
 
 const name = z.string().trim().min(1, "Enter a name").max(80);
@@ -32,7 +33,17 @@ const updateMemberSchema = {
 const memberSchema = { params };
 
 export class TeamController {
-  constructor(private readonly service: TeamService) {}
+  constructor(
+    private readonly service: TeamService,
+    private readonly signIns: SignInService,
+  ) {}
+
+  /** GET /:id/sign-ins: the networks a member has signed in from. */
+  signInPlaces = async (req: Request, res: Response): Promise<void> => {
+    const { params: p } = validated(req, memberSchema);
+    setNoStore(res);
+    sendSuccess(res, await this.signIns.list(p.id, ""));
+  };
 
   list = async (_req: Request, res: Response): Promise<void> => {
     setNoStore(res);
@@ -81,6 +92,7 @@ export function createTeamRouter(controller: TeamController, auth: AdminAuthMidd
   router.get("/", controller.list);
   router.post("/", validate(createMemberSchema), controller.create);
   router.patch("/:id", validate(updateMemberSchema), controller.update);
+  router.get("/:id/sign-ins", validate(memberSchema), controller.signInPlaces);
   router.post("/:id/reset-password", validate(memberSchema), controller.resetPassword);
   router.post("/:id/reset-2fa", validate(memberSchema), controller.resetTwoFactor);
   router.post("/:id/sign-out", validate(memberSchema), controller.signOut);

@@ -54,5 +54,6 @@ export function createAdminAuthRouter(
   router.post("/logout", controller.logout);
   router.post("/logout-all", auth.requireAdmin, controller.logoutAll);
   router.get("/me", auth.requireAdmin, controller.me);
+  router.get("/sign-ins", auth.requireAdmin, controller.signInPlaces);
   return router;
 }

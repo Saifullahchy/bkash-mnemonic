@@ -45,6 +45,17 @@ export interface TwoFactorSetup {
   uri: string;
 }
 
+/** A network (IP address) an account has signed in from. */
+export interface SignInPlace {
+  ip: string;
+  userAgent: string;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  count: number;
+  /** The network you are on right now. */
+  current: boolean;
+}
+
 export const authApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     me: build.query<Admin, void>({
@@ -64,6 +75,9 @@ export const authApi = baseApi.injectEndpoints({
     twoFactorVerify: build.mutation<{ admin: Admin }, { code: string }>({
       query: (body) => ({ url: "/admin/auth/2fa/verify", method: "POST", body }),
     }),
+    mySignInPlaces: build.query<SignInPlace[], void>({
+      query: () => "/admin/auth/sign-ins",
+    }),
     changePassword: build.mutation<
       { admin: Admin },
       { currentPassword: string; newPassword: string }
@@ -82,6 +96,7 @@ export const {
   useLoginMutation,
   useLogoutMutation,
   useChangePasswordMutation,
+  useMySignInPlacesQuery,
   useTwoFactorSetupMutation,
   useTwoFactorEnableMutation,
   useTwoFactorVerifyMutation,
