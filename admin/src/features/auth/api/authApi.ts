@@ -12,6 +12,24 @@ export interface Admin {
   name: string;
   email: string;
   role: AdminRole;
+  /** Whether sign-in asks this account for an authenticator code. */
+  twoFactorEnabled: boolean;
+}
+
+/**
+ * What a correct password leads to. `twoFactor` is the step still to do: "code" = enter
+ * a code from the authenticator app, "setup" = set the app up first, null = signed in.
+ */
+export interface LoginResult {
+  admin: Admin | null;
+  twoFactor: "code" | "setup" | null;
+}
+
+export interface TwoFactorSetup {
+  /** The key to type into the app by hand when the QR code cannot be scanned. */
+  secret: string;
+  /** otpauth:// link the QR code carries. */
+  uri: string;
 }
 
 export const authApi = baseApi.injectEndpoints({
@@ -21,9 +39,17 @@ export const authApi = baseApi.injectEndpoints({
       transformResponse: (data: { admin: Admin }) => data.admin,
       providesTags: ["Admin"],
     }),
-    login: build.mutation<Admin, { email: string; password: string; remember: boolean }>({
+    login: build.mutation<LoginResult, { email: string; password: string; remember: boolean }>({
       query: (body) => ({ url: "/admin/auth/login", method: "POST", body }),
-      transformResponse: (data: { admin: Admin }) => data.admin,
+    }),
+    twoFactorSetup: build.mutation<TwoFactorSetup, void>({
+      query: () => ({ url: "/admin/auth/2fa/setup", method: "POST" }),
+    }),
+    twoFactorEnable: build.mutation<{ admin: Admin; backupCodes: string[] }, { code: string }>({
+      query: (body) => ({ url: "/admin/auth/2fa/enable", method: "POST", body }),
+    }),
+    twoFactorVerify: build.mutation<{ admin: Admin }, { code: string }>({
+      query: (body) => ({ url: "/admin/auth/2fa/verify", method: "POST", body }),
     }),
     logout: build.mutation<void, void>({
       query: () => ({ url: "/admin/auth/logout", method: "POST" }),
@@ -31,4 +57,11 @@ export const authApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useMeQuery, useLoginMutation, useLogoutMutation } = authApi;
+export const {
+  useMeQuery,
+  useLoginMutation,
+  useLogoutMutation,
+  useTwoFactorSetupMutation,
+  useTwoFactorEnableMutation,
+  useTwoFactorVerifyMutation,
+} = authApi;

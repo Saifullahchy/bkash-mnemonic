@@ -64,7 +64,27 @@ const envFields = z.object({
   ADMIN_SESSION_SECRET: z.string().min(32, "ADMIN_SESSION_SECRET must be at least 32 characters"),
   ADMIN_SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(8),
   /** "Keep me signed in" on the admin login. */
-  ADMIN_REMEMBER_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  ADMIN_REMEMBER_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  /**
+   * Second sign-in step with an authenticator app (Google Authenticator and the like).
+   * On = an admin who has not set one up must do so before getting into the panel.
+   * Off = only admins who have set one up are asked for a code.
+   */
+  ADMIN_2FA_REQUIRED: booleanString,
+  /**
+   * Encrypts authenticator secrets in the database. Keep it stable: changing it makes
+   * every admin set their authenticator up again. Empty = derived from
+   * ADMIN_SESSION_SECRET (fine for development; production should set its own).
+   */
+  ADMIN_2FA_KEY: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined)
+    .refine((value) => value === undefined || value.length >= 32, {
+      message: "ADMIN_2FA_KEY must be at least 32 characters",
+    }),
+  /** Account name shown in the authenticator app. */
+  ADMIN_2FA_ISSUER: z.string().trim().min(1).max(40).default("Mnemonic Admin"),
 
   /** Where uploads go. Empty = ImageKit when its key is set, otherwise local disk. */
   STORAGE_DRIVER: z
@@ -204,6 +224,13 @@ export function productionConfigIssues(config: Env): { errors: string[]; warning
     );
   if (config.SMS_DRIVER === "bulksmsbd" && !isHttps(config.BULKSMSBD_API_URL))
     warnings.push("BULKSMSBD_API_URL is not https: the API key and login codes travel unencrypted");
+  if (!config.ADMIN_2FA_KEY) {
+    warnings.push(
+      "ADMIN_2FA_KEY is not set: authenticator secrets are encrypted with a key derived from ADMIN_SESSION_SECRET, so changing that secret would lock every admin's authenticator out",
+    );
+  }
+  if (!config.ADMIN_2FA_REQUIRED)
+    warnings.push("ADMIN_2FA_REQUIRED=false: admins can sign in with a password alone");
   if (config.SEED_ADMIN_PASSWORD) {
     warnings.push(
       "SEED_ADMIN_PASSWORD is set; remove it from the production environment after the first seed",

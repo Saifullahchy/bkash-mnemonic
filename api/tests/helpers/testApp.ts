@@ -16,6 +16,8 @@ interface TestAppOptions {
   storage?: FileStorage;
   /** Login by SMS code; off by default so `loginAs` stays one request. */
   otpEnabled?: boolean;
+  /** Authenticator step for every admin; off by default so `adminCookie` stays one request. */
+  admin2faRequired?: boolean;
   /** Captures the SMS the app sends. */
   smsSender?: SmsSender;
   /** Shared rate-limit store (simulates several API instances behind one Redis). */
@@ -35,6 +37,7 @@ export function testApp(nowOrOptions: Date | TestAppOptions = {}) {
         ...(options.storage ? { storage: options.storage } : {}),
         ...(options.rateLimitStore ? { rateLimitStore: options.rateLimitStore } : {}),
         otpEnabled: options.otpEnabled ?? false,
+        admin2faRequired: options.admin2faRequired ?? false,
         ...(options.smsSender ? { smsSender: options.smsSender } : {}),
       }),
     ),

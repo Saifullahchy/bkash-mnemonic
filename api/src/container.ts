@@ -25,6 +25,9 @@ import { ExportsController } from "./modules/admin/exports/exports.routes.js";
 import { ExportsService } from "./modules/admin/exports/exports.service.js";
 import { ReportService } from "./modules/admin/exports/report.service.js";
 import { AdminAuthService } from "./modules/admin/auth/adminAuth.service.js";
+import { TwoFactorService } from "./modules/admin/auth/twoFactor.service.js";
+import { ChallengeTokens } from "./core/security/challengeTokens.js";
+import { SecretBox } from "./core/security/secretBox.js";
 import { AdminCampaignController } from "./modules/admin/campaigns/adminCampaign.controller.js";
 import { AdminCampaignRepository } from "./modules/admin/campaigns/adminCampaign.repository.js";
 import { AdminCampaignService } from "./modules/admin/campaigns/adminCampaign.service.js";
@@ -75,6 +78,9 @@ import { TrackingController } from "./modules/tracking/tracking.controller.js";
 import { TrackingRepository } from "./modules/tracking/tracking.repository.js";
 import { TrackingService } from "./modules/tracking/tracking.service.js";
 
+/** Time allowed between a correct password and the authenticator step. */
+const LOGIN_CHALLENGE_SECONDS = 10 * 60;
+
 export interface ContainerOverrides {
   clock?: Clock;
   /** Force per-route rate limiters on/off (tests); defaults to RATE_LIMIT_ENABLED. */
@@ -91,6 +97,8 @@ export interface ContainerOverrides {
   smsSender?: SmsSender;
   /** Force login by SMS code on/off (tests); defaults to OTP_ENABLED. */
   otpEnabled?: boolean;
+  /** Force the authenticator step for every admin on/off (tests); defaults to ADMIN_2FA_REQUIRED. */
+  admin2faRequired?: boolean;
   /** Rate-limit store; defaults to Redis when connected (REDIS_URL), else in-memory. */
   rateLimitStore?: RateLimitStoreFactory;
 }
@@ -230,12 +238,24 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     env.PUBLIC_SITE_URL,
   );
   const auditLogService = new AuditLogService();
+  const loginChallenges = new ChallengeTokens(env.ADMIN_SESSION_SECRET, LOGIN_CHALLENGE_SECONDS);
   const adminAuthService = new AdminAuthService(
     adminRepository,
     adminTokens,
+    loginChallenges,
     clock,
     env.ADMIN_REMEMBER_DAYS,
+    overrides.admin2faRequired ?? env.ADMIN_2FA_REQUIRED,
     auditLogService,
+  );
+  const twoFactorService = new TwoFactorService(
+    adminRepository,
+    adminAuthService,
+    loginChallenges,
+    new SecretBox(env.ADMIN_2FA_KEY ?? env.ADMIN_SESSION_SECRET, "admin-2fa"),
+    clock,
+    auditLogService,
+    env.ADMIN_2FA_ISSUER,
   );
   const adminCampaignService = new AdminCampaignService(
     adminCampaignRepository,
@@ -297,7 +317,11 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       adminAuditTrail: createAuditTrail(auditLogService),
     },
     controllers: {
-      adminAuth: new AdminAuthController(adminAuthService),
+      adminAuth: new AdminAuthController(
+        adminAuthService,
+        twoFactorService,
+        loginChallenges.maxAgeMs,
+      ),
       auditLogs: new AuditLogController(auditLogService),
       adminCampaigns: new AdminCampaignController(adminCampaignService),
       adminContent: new AdminContentController(contentService),

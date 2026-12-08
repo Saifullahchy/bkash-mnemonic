@@ -26,6 +26,17 @@ export interface Admin {
    * tokens carrying an older number stop working on their next request.
    */
   sessionVersion: number;
+
+  /** Authenticator app (TOTP). Set = the second sign-in step is on for this account. */
+  totpEnabledAt: Date | null;
+  /** The shared secret, encrypted (core/security/secretBox.ts). */
+  totpSecret: string | null;
+  /** A secret shown during setup but not yet confirmed with a code. */
+  totpPendingSecret: string | null;
+  /** Last 30-second step a code was accepted for; a code is never accepted twice. */
+  totpLastStep: number;
+  /** One-time codes for when the phone is lost. Only keyed fingerprints are stored. */
+  backupCodes: { hash: string; usedAt: Date | null }[];
 }
 
 const adminSchema = new Schema<Admin>(
@@ -42,6 +53,22 @@ const adminSchema = new Schema<Admin>(
     failedLoginAttempts: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
     sessionVersion: { type: Number, default: 0 },
+
+    totpEnabledAt: { type: Date, default: null },
+    totpSecret: { type: String, default: null, select: false },
+    totpPendingSecret: { type: String, default: null, select: false },
+    totpLastStep: { type: Number, default: 0 },
+    backupCodes: {
+      type: [
+        {
+          _id: false,
+          hash: { type: String, required: true },
+          usedAt: { type: Date, default: null },
+        },
+      ],
+      default: [],
+      select: false,
+    },
   },
   { timestamps: true },
 );

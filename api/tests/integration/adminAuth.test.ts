@@ -17,6 +17,7 @@ describe("POST /v1/admin/auth/login", () => {
       name: "Admin User",
       email: "admin@example.com",
       role: "admin",
+      twoFactorEnabled: false,
     });
     expect(JSON.stringify(res.body)).not.toContain("passwordHash");
     const cookie = (res.headers["set-cookie"] as unknown as string[]).join(";");
@@ -26,7 +27,7 @@ describe("POST /v1/admin/auth/login", () => {
     expect(cookie).not.toMatch(/Max-Age/i);
   });
 
-  it("keeps the admin signed in for 30 days with 'Keep me signed in'", async () => {
+  it("keeps the admin signed in for 7 days with 'Keep me signed in'", async () => {
     await createAdmin();
     const res = await login({
       email: "admin@example.com",
@@ -34,7 +35,7 @@ describe("POST /v1/admin/auth/login", () => {
       remember: true,
     });
     const cookie = (res.headers["set-cookie"] as unknown as string[]).join(";");
-    expect(cookie).toMatch(/Max-Age=2592000/);
+    expect(cookie).toMatch(/Max-Age=604800/);
   });
 
   it("gives the same answer for a wrong password and an unknown email", async () => {

@@ -1,5 +1,6 @@
 import { AppError } from "../../../core/errors/AppError.js";
 import { getDummyHash, verifyPassword } from "../../../core/security/passwords.js";
+import type { ChallengeTokens } from "../../../core/security/challengeTokens.js";
 import type { SessionTokens } from "../../../core/security/sessionTokens.js";
 import type { Clock } from "../../../core/utils/clock.js";
 import type { AdminRecord, AdminRole } from "../admin.model.js";
@@ -14,6 +15,8 @@ export interface AdminDto {
   name: string;
   email: string;
   role: AdminRole;
+  /** Whether sign-in asks this account for an authenticator code. */
+  twoFactorEnabled: boolean;
 }
 
 export const toAdminDto = (admin: AdminRecord): AdminDto => ({
@@ -21,6 +24,7 @@ export const toAdminDto = (admin: AdminRecord): AdminDto => ({
   name: admin.name,
   email: admin.email,
   role: admin.role,
+  twoFactorEnabled: Boolean(admin.totpEnabledAt),
 });
 
 /** Same message for unknown email and wrong password (no account enumeration). */
@@ -36,12 +40,20 @@ export class AccountLockedError extends AppError {
   }
 }
 
-export interface AdminLoginResult {
+export interface AdminSession {
   admin: AdminDto;
   token: string;
   /** Cookie lifetime; undefined = browser-session cookie. */
   cookieMaxAgeMs: number | undefined;
 }
+
+/**
+ * What a correct password leads to: a session, or the second step. "code" = enter a
+ * code from the authenticator app; "setup" = no authenticator yet, set one up first.
+ */
+export type AdminLoginResult =
+  | ({ kind: "session" } & AdminSession)
+  | { kind: "challenge"; step: "code" | "setup"; challengeToken: string };
 
 const LOGIN_PATH = "/v1/admin/auth/login";
 
@@ -49,8 +61,10 @@ export class AdminAuthService {
   constructor(
     private readonly admins: AdminRepository,
     private readonly tokens: SessionTokens,
+    private readonly challenges: ChallengeTokens,
     private readonly clock: Clock,
     private readonly rememberDays: number,
+    private readonly twoFactorRequired: boolean,
     private readonly audit: AuditLogService,
   ) {}
 
@@ -93,7 +107,30 @@ export class AdminAuthService {
     }
     if (!admin.isActive) return refuse(new InvalidCredentialsError(), "ACCOUNT_DISABLED");
 
-    await this.admins.recordSuccessfulLogin(admin._id, now);
+    if (admin.totpEnabledAt || this.twoFactorRequired) {
+      // Not signed in yet: the failed-attempt count is only cleared once the second
+      // step succeeds, so a known password cannot be used to guess codes without limit.
+      const challengeToken = await this.challenges.sign({
+        adminId: admin._id.toString(),
+        version: admin.sessionVersion ?? 0,
+        remember,
+      });
+      return { kind: "challenge", step: admin.totpEnabledAt ? "code" : "setup", challengeToken };
+    }
+    return { kind: "session", ...(await this.issueSession(admin, remember, context)) };
+  }
+
+  /**
+   * Signs the admin in: the last step of every sign-in, whichever steps came before.
+   * `reason` notes anything unusual about how they got here (e.g. a backup code).
+   */
+  async issueSession(
+    admin: AdminRecord,
+    remember: boolean,
+    context: RequestContext,
+    reason: string | null = null,
+  ): Promise<AdminSession> {
+    await this.admins.recordSuccessfulLogin(admin._id, this.clock.now());
     const rememberSeconds = this.rememberDays * 24 * 60 * 60;
     const token = await this.tokens.signSubject(
       admin._id.toString(),
@@ -107,9 +144,9 @@ export class AdminAuthService {
       method: "POST",
       path: LOGIN_PATH,
       status: 200,
+      reason,
       context,
     });
-
     return {
       admin: toAdminDto(admin),
       token,

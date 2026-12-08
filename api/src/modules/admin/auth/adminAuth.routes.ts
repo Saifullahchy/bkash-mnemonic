@@ -3,7 +3,11 @@ import type { AdminAuthMiddleware } from "../../../middlewares/adminAuth.js";
 import { createRateLimiter } from "../../../middlewares/rateLimiter.js";
 import { validate } from "../../../middlewares/validate.js";
 import type { RouterConfig } from "../../../routes/routerConfig.js";
-import { adminLoginSchema, type AdminAuthController } from "./adminAuth.controller.js";
+import {
+  adminLoginSchema,
+  twoFactorCodeSchema,
+  type AdminAuthController,
+} from "./adminAuth.controller.js";
 
 /** Mounted at /v1/admin/auth. */
 export function createAdminAuthRouter(
@@ -25,6 +29,20 @@ export function createAdminAuthRouter(
   });
 
   router.post("/login", failedLoginsPerIp, validate(adminLoginSchema), controller.login);
+  // Second step. Wrong codes are failed sign-ins: same per-IP limit, same account lockout.
+  const codeBody = validate(twoFactorCodeSchema);
+  router.post("/2fa/setup", failedLoginsPerIp, controller.twoFactorSetup);
+  router.post("/2fa/enable", failedLoginsPerIp, codeBody, controller.twoFactorEnable);
+  router.post("/2fa/verify", failedLoginsPerIp, codeBody, controller.twoFactorVerify);
+  router.get("/2fa", auth.requireAdmin, controller.twoFactorStatus);
+  router.post(
+    "/2fa/backup-codes",
+    auth.requireAdmin,
+    failedLoginsPerIp,
+    codeBody,
+    controller.twoFactorBackupCodes,
+  );
+
   router.post("/logout", controller.logout);
   router.post("/logout-all", auth.requireAdmin, controller.logoutAll);
   router.get("/me", auth.requireAdmin, controller.me);

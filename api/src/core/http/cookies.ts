@@ -5,6 +5,8 @@ import { cookieSecure, env } from "../../config/env.js";
 export const SESSION_COOKIE = "of_session";
 /** Admin panel session JWT (httpOnly, SameSite=Strict). */
 export const ADMIN_SESSION_COOKIE = "of_admin";
+/** Proof of the admin password step while the second step is pending (httpOnly, minutes). */
+export const ADMIN_CHALLENGE_COOKIE = "of_admin_2fa";
 /** First-party visitor id (issued by the API on first contact; used for unique opens). */
 export const VISITOR_COOKIE = "ofv";
 

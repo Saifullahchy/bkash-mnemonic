@@ -12,6 +12,8 @@ const safeProduction: Env = {
   REDIS_URL: "rediss://cache.internal:6379",
   SMTP_URL: "smtps://user:pass@smtp.example.com",
   PROXY_SECRET: "proxy-secret-proxy-secret-proxy-secret",
+  ADMIN_2FA_KEY: "two-factor-key-two-factor-key-two-factor",
+  ADMIN_2FA_REQUIRED: true,
   COOKIE_SECURE: undefined,
   SEED_ADMIN_PASSWORD: undefined,
 };
