@@ -7,18 +7,15 @@ import { OfferCard } from "./OfferCard";
 export async function OfferSection({ offers }: { offers: Offer[] }) {
   const { locale, t } = await getI18n();
   return (
-    <section aria-labelledby="share-to-win-title" className="space-y-6">
+    <section aria-labelledby="share-to-win-title" className="space-y-3 md:space-y-6">
       {/* Figma "Frame 37" (node 480:627) */}
       <div className="motion-safe:animate-fade-up flex items-center justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2
-            id="share-to-win-title"
-            className="text-xl leading-7 font-bold text-[#242424] md:text-2xl"
-          >
-            {t.offers.title}
-          </h2>
-          <p className="text-xs leading-5 text-[#313131] md:text-sm">{t.offers.subtitle}</p>
-        </div>
+        <h2
+          id="share-to-win-title"
+          className="text-xl leading-7 font-bold text-[#242424] md:text-2xl"
+        >
+          {t.offers.title}
+        </h2>
         <span className="flex h-7 shrink-0 items-center gap-2 rounded-[50px] border border-[rgb(226_19_110/0.3)] bg-white px-2 text-xs leading-[normal] font-bold whitespace-nowrap text-[#e2136e]">
           <span aria-hidden className="relative flex size-2">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#e2136e] opacity-50" />

@@ -64,7 +64,6 @@ export const en = {
   },
   offers: {
     title: "Share to win",
-    subtitle: "Pick an offer your friends will love.",
     liveCount: (count: number, formatted: string) =>
       `${formatted} live ${pluralize(count, "offer")}`,
     empty: "No live offers right now. Check back soon!",

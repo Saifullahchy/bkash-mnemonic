@@ -11,7 +11,7 @@ export interface ShareLinkDto {
 
 export interface ActivityItemDto {
   campaignId: string;
-  /** e.g. "Foodi offer" */
+  /** The campaign's merchant name as entered in the admin panel, e.g. "Foodi". */
   label: string;
   opens: number;
   shares: number;

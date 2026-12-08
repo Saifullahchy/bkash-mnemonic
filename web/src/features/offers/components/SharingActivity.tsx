@@ -9,9 +9,8 @@ import type { OfferActivity } from "../types";
 
 /**
  * "Your Sharing Activity" (Figma group 233:1521, After Login screen).
- * Card 337×166 (centred: Figma has it 22px/16px from the screen edges), 150×76 tiles that scroll
- * sideways with snapping; the edges fade while more tiles are off-screen.
- * Positions inside the card are Figma's minus the 1px border. Figma has it 1px
+ * Card 337×166 (centred: Figma has it 22px/16px from the screen edges), 150px-wide tiles that
+ * scroll sideways with snapping; the edges fade while more tiles are off-screen. Figma has it 1px
  * below the hero's top and 32px above "Share to win" (hence mt-px / -mb-2).
  */
 export function SharingActivity({ activity }: { activity: OfferActivity[] }) {
@@ -64,7 +63,9 @@ export function SharingActivity({ activity }: { activity: OfferActivity[] }) {
           <li
             key={item.campaignId}
             className={cn(
-              "relative h-[76px] snap-start rounded-[20px] border border-[#eaeaea] bg-white",
+              // Icon column + text column. The offer name wraps instead of being cut off,
+              // so tiles grow taller than Figma's 76px when it needs a second line.
+              "grid min-h-[76px] snap-start grid-cols-[26px_minmax(0,1fr)] content-center gap-x-1.5 rounded-[20px] border border-[#eaeaea] bg-white py-2 pr-2 pl-[7.6px]",
               // Up to 2 tiles fill the card like Figma (2 × 150 + 10 on a 375px phone, wider
               // on bigger phones); 3+ keep Figma's 150px and scroll sideways
               // (on desktop they share the row first).
@@ -73,7 +74,7 @@ export function SharingActivity({ activity }: { activity: OfferActivity[] }) {
                 : "w-[150px] shrink-0 md:w-auto md:min-w-[150px] md:flex-1",
             )}
           >
-            <p className="absolute top-2 left-10 w-[97px] truncate text-xs leading-[normal] font-semibold text-black">
+            <p className="col-start-2 text-xs leading-[15px] font-semibold break-words text-black">
               {item.label}
             </p>
             <Image
@@ -83,23 +84,18 @@ export function SharingActivity({ activity }: { activity: OfferActivity[] }) {
               width={26}
               height={26}
               unoptimized
-              className="absolute top-[35px] left-[7.6px]"
+              className="col-start-1 row-span-2 row-start-2 self-center"
             />
             <p
               className={cn(
-                "absolute top-[29px] left-[39px] max-w-[104px] truncate text-xl leading-[normal] font-semibold text-[#21181c]",
-                // Bangla letters are taller: a fixed line height keeps them on Figma's baseline.
-                locale === "bn" && "top-[27px] text-lg leading-6",
+                "col-start-2 row-start-2 mt-1 truncate text-xl leading-6 font-semibold text-[#21181c]",
+                // Bangla letters are taller: a smaller size keeps them inside the line.
+                locale === "bn" && "text-lg",
               )}
             >
               {t.activity.friends(item.opens, formatCount(item.opens, locale))}
             </p>
-            <p
-              className={cn(
-                "absolute top-[49px] left-[39px] text-xs leading-[normal] font-semibold whitespace-nowrap text-[#e2136e]",
-                locale === "bn" && "top-[52px] leading-[15px]",
-              )}
-            >
+            <p className="col-start-2 row-start-3 text-xs leading-[15px] font-semibold whitespace-nowrap text-[#e2136e]">
               {t.activity.openedYourLink}
             </p>
           </li>

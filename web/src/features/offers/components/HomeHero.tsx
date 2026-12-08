@@ -8,7 +8,8 @@ import { SharingActivity } from "./SharingActivity";
 
 /**
  * Guests see the banner images from the admin "Homepage" page, or the built-in
- * "how it works" card when there are none; participants see their own progress instead.
+ * "how it works" card when there are none; participants who have made a share link see
+ * their own progress instead.
  */
 export function HomeHero({
   heroImages,
@@ -25,7 +26,9 @@ export function HomeHero({
       <div aria-hidden className="bg-brand-50 h-[244px] animate-pulse rounded-2xl md:h-[340px]" />
     );
   }
-  if (activity && activity.length > 0) return <SharingActivity activity={activity} />;
+  // Only offers the participant has made a link for: nothing can have been opened without one.
+  const shared = activity?.filter((item) => item.link !== null) ?? [];
+  if (shared.length > 0) return <SharingActivity activity={shared} />;
   if (heroImages.length > 0)
     return <HeroBanner images={heroImages} peopleSharingToday={peopleSharingToday} />;
   return <HowItWorks peopleSharingToday={peopleSharingToday} />;

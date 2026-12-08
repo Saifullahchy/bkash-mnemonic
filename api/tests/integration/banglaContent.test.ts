@@ -171,8 +171,9 @@ describe("campaign texts in Bangla", () => {
     const labelFor = async (query: string) =>
       (await app().get(`/v1/me/activity${query}`).set("Cookie", session.cookie).expect(200)).body
         .data[0].label as string;
-    expect(await labelFor("?lang=bn")).toBe("Merchant অফার");
-    expect(await labelFor("")).toBe("Merchant offer");
+    // The activity label is the merchant name as entered, in either language.
+    expect(await labelFor("?lang=bn")).toBe("Merchant");
+    expect(await labelFor("")).toBe("Merchant");
   });
 });
 

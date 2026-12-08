@@ -1,5 +1,4 @@
 import { AppError, NotFoundError } from "../../core/errors/AppError.js";
-import type { Locale } from "../../core/i18n/locale.js";
 import type { Clock } from "../../core/utils/clock.js";
 import { randomBase62, SHARE_CODE_LENGTH } from "../../core/utils/codeGenerator.js";
 import { getCampaignLifecycle } from "../campaign/campaign.domain.js";
@@ -103,7 +102,7 @@ export class ShareLinkService {
   }
 
   /** "Your Sharing Activity": progress on every live campaign shown on the home page. */
-  async getActivity(participantId: string, locale: Locale = "en"): Promise<ActivityItemDto[]> {
+  async getActivity(participantId: string): Promise<ActivityItemDto[]> {
     const campaigns = await this.campaigns.findLiveForHome(this.clock.now());
     if (campaigns.length === 0) return [];
 
@@ -119,7 +118,8 @@ export class ShareLinkService {
       const link = byCampaign.get(campaign._id.toString());
       return {
         campaignId: campaign._id.toString(),
-        label: locale === "bn" ? `${campaign.merchantName} অফার` : `${campaign.merchantName} offer`,
+        // The merchant name exactly as entered in the admin panel: no word added to it.
+        label: campaign.merchantName,
         opens: link?.opens ?? 0,
         shares: link?.shares ?? 0,
         link: link ? { code: link.code, url: shareUrl(this.siteUrl, link.code) } : null,

@@ -58,7 +58,6 @@ export const bn: Dictionary = {
   },
   offers: {
     title: "শেয়ার করে জিতুন",
-    subtitle: "বন্ধুদের পছন্দের অফারটি বেছে নিন।",
     liveCount: (_count, formatted) => `${formatted}টি লাইভ অফার`,
     empty: "এই মুহূর্তে কোনো লাইভ অফার নেই। শীঘ্রই আবার দেখুন!",
     loading: "অফার লোড হচ্ছে…",

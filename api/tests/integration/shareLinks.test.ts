@@ -109,12 +109,12 @@ describe("GET /v1/me/activity", () => {
     expect(res.body.data).toEqual([
       {
         campaignId: foodi.id,
-        label: "Merchant offer",
+        label: "Merchant",
         opens: 78,
         shares: 0,
         link: { code: created.body.data.code, url: created.body.data.url },
       },
-      { campaignId: store.id, label: "Merchant offer", opens: 0, shares: 0, link: null },
+      { campaignId: store.id, label: "Merchant", opens: 0, shares: 0, link: null },
     ]);
     expect(res.headers["cache-control"]).toBe("private, no-store");
   });

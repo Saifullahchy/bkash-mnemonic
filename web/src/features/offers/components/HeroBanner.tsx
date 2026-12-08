@@ -90,11 +90,15 @@ export function HeroBanner({
       {peopleSharingToday !== null && (
         <p
           className={cn(
-            "flex items-center gap-2 rounded-[50px] bg-[#e2136e] px-3 py-1.5 text-sm whitespace-nowrap shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3),0_6px_14px_-4px_rgb(226_19_110/0.42)]",
-            // Sits 10px over the banner's bottom edge, like the built-in card. "relative z-10"
+            // Glass: a see-through pink tint over a blurred backdrop, with a glossy top
+            // highlight. The tint (not plain frost) keeps the white text readable on the
+            // part that hangs over the white page; the white border sets it apart from a
+            // pink banner.
+            "flex items-center gap-2 rounded-[50px] border-2 border-white/90 bg-[linear-gradient(rgb(255_255_255/0.32),rgb(255_255_255/0)_55%),linear-gradient(rgb(226_19_110/0.62),rgb(226_19_110/0.62))] px-3 py-1.5 text-sm whitespace-nowrap shadow-[inset_0_1px_1px_0_rgb(255_255_255/0.55),0_6px_14px_-4px_rgb(226_19_110/0.5)] backdrop-blur-xl backdrop-saturate-150",
+            // Hangs from the banner's bottom edge: 10px of the 36px pill overlap it. "relative z-10"
             // keeps it above the images, which are positioned and would otherwise paint over it.
-            "relative z-10 -mt-[22px]",
-            !slides && "-mb-[10px]",
+            "relative z-10 -mt-[10px]",
+            !slides && "-mb-[20px]",
           )}
         >
           <span aria-hidden>🔥</span>
