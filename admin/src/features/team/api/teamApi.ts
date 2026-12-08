@@ -16,10 +16,13 @@ export interface TeamMember {
   createdAt: string;
 }
 
-/** A temporary password is returned once, for the super admin to pass on. */
-export interface MemberWithPassword {
-  member: TeamMember;
-  temporaryPassword: string;
+/** The super admin chooses the member's password; `requireChange` makes them replace it. */
+export interface NewMember {
+  name: string;
+  email: string;
+  role: AdminRole;
+  password: string;
+  requireChange: boolean;
 }
 
 export const teamApi = baseApi.injectEndpoints({
@@ -31,12 +34,10 @@ export const teamApi = baseApi.injectEndpoints({
     memberSignInPlaces: build.query<SignInPlace[], string>({
       query: (id) => `/admin/team/${id}/sign-ins`,
     }),
-    addMember: build.mutation<MemberWithPassword, { name: string; email: string; role: AdminRole }>(
-      {
-        query: (body) => ({ url: "/admin/team", method: "POST", body }),
-        invalidatesTags: ["Team"],
-      },
-    ),
+    addMember: build.mutation<TeamMember, NewMember>({
+      query: (body) => ({ url: "/admin/team", method: "POST", body }),
+      invalidatesTags: ["Team"],
+    }),
     updateMember: build.mutation<
       TeamMember,
       { id: string; name?: string; role?: AdminRole; isActive?: boolean }
@@ -44,8 +45,15 @@ export const teamApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/team/${id}`, method: "PATCH", body }),
       invalidatesTags: ["Team", "Admin"],
     }),
-    resetMemberPassword: build.mutation<MemberWithPassword, string>({
-      query: (id) => ({ url: `/admin/team/${id}/reset-password`, method: "POST" }),
+    resetMemberPassword: build.mutation<
+      TeamMember,
+      { id: string; password: string; requireChange: boolean }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/admin/team/${id}/reset-password`,
+        method: "POST",
+        body,
+      }),
       invalidatesTags: ["Team"],
     }),
     resetMemberTwoFactor: build.mutation<TeamMember, string>({

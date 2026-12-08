@@ -63,6 +63,7 @@ export const baseApi = createApi({
   tagTypes: [
     "Admin",
     "Team",
+    "IpRules",
     "Campaign",
     "CampaignList",
     "MerchantList",

@@ -11,14 +11,25 @@ import type { TeamService } from "./team.service.js";
 const name = z.string().trim().min(1, "Enter a name").max(80);
 const params = z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i, "Unknown team member") });
 
+/** Chosen by the super admin; same rule as a password an admin sets for themselves. */
+const password = z.string().min(12, "Use at least 12 characters").max(200);
+/** Make the member choose their own password at first sign-in. */
+const requireChange = z.boolean().default(false);
+
 const createMemberSchema = {
   body: z
     .object({
       name,
       email: z.email("Enter a valid email address").max(120).trim().toLowerCase(),
       role: z.enum(ADMIN_ROLES),
+      password,
+      requireChange,
     })
     .strict(),
+};
+const resetPasswordSchema = {
+  params,
+  body: z.object({ password, requireChange }).strict(),
 };
 const updateMemberSchema = {
   params,
@@ -52,7 +63,6 @@ export class TeamController {
 
   create = async (req: Request, res: Response): Promise<void> => {
     const { body } = validated(req, createMemberSchema);
-    setNoStore(res);
     sendSuccess(res, await this.service.create(body), { status: 201 });
   };
 
@@ -65,9 +75,11 @@ export class TeamController {
   };
 
   resetPassword = async (req: Request, res: Response): Promise<void> => {
-    const { params: p } = validated(req, memberSchema);
-    setNoStore(res);
-    sendSuccess(res, await this.service.resetPassword(currentAdmin(req), p.id));
+    const { params: p, body } = validated(req, resetPasswordSchema);
+    sendSuccess(
+      res,
+      await this.service.resetPassword(currentAdmin(req), p.id, body.password, body.requireChange),
+    );
   };
 
   resetTwoFactor = async (req: Request, res: Response): Promise<void> => {
@@ -93,7 +105,7 @@ export function createTeamRouter(controller: TeamController, auth: AdminAuthMidd
   router.post("/", validate(createMemberSchema), controller.create);
   router.patch("/:id", validate(updateMemberSchema), controller.update);
   router.get("/:id/sign-ins", validate(memberSchema), controller.signInPlaces);
-  router.post("/:id/reset-password", validate(memberSchema), controller.resetPassword);
+  router.post("/:id/reset-password", validate(resetPasswordSchema), controller.resetPassword);
   router.post("/:id/reset-2fa", validate(memberSchema), controller.resetTwoFactor);
   router.post("/:id/sign-out", validate(memberSchema), controller.signOut);
   return router;

@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import {
   BadRequestError,
   ConflictError,
@@ -26,19 +25,6 @@ export interface TeamMemberDto {
   createdAt: string;
 }
 
-/** No 0/O, 1/I/l: the password is read off a screen and typed once. */
-const PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-
-/** 16 random characters in four groups, e.g. "hT4k-Zq7m-W2ep-9RcA" (~92 bits). */
-export function temporaryPassword(): string {
-  const groups = Array.from({ length: 4 }, () =>
-    Array.from({ length: 4 }, () => PASSWORD_ALPHABET[randomInt(PASSWORD_ALPHABET.length)]).join(
-      "",
-    ),
-  );
-  return groups.join("-");
-}
-
 /**
  * The team page: who can sign in to the panel, and as what. Super admins only (enforced
  * on the router). Nobody changes their own role or access here, so the super admin
@@ -54,22 +40,28 @@ export class TeamService {
     return (await this.admins.list()).map((admin) => this.toDto(admin));
   }
 
-  /** Adds a member with a temporary password, returned once for the super admin to pass on. */
+  /**
+   * Adds a member with the password the super admin chose for them. `requireChange`
+   * makes the member pick their own at first sign-in.
+   */
   async create(input: {
     name: string;
     email: string;
     role: AdminRole;
-  }): Promise<{ member: TeamMemberDto; temporaryPassword: string }> {
+    password: string;
+    requireChange: boolean;
+  }): Promise<TeamMemberDto> {
     if (await this.admins.emailTaken(input.email)) {
       throw new ConflictError("Someone on the team already uses this email");
     }
-    const password = temporaryPassword();
     const admin = await this.admins.create({
-      ...input,
-      passwordHash: await hashPassword(password),
-      mustChangePassword: true,
+      name: input.name,
+      email: input.email,
+      role: input.role,
+      passwordHash: await hashPassword(input.password),
+      mustChangePassword: input.requireChange,
     });
-    return { member: this.toDto(admin), temporaryPassword: password };
+    return this.toDto(admin);
   }
 
   async update(
@@ -91,17 +83,18 @@ export class TeamService {
     return this.toDto(updated);
   }
 
-  /** New temporary password; the member is signed out and must pick their own next. */
+  /** Sets a new password for a member, who is signed out everywhere. */
   async resetPassword(
     me: AdminDto,
     id: string,
-  ): Promise<{ member: TeamMemberDto; temporaryPassword: string }> {
-    this.notSelf(me, id, "Change your own password from your account menu");
-    const password = temporaryPassword();
-    if (!(await this.admins.setPassword(id, await hashPassword(password), true))) {
+    password: string,
+    requireChange: boolean,
+  ): Promise<TeamMemberDto> {
+    this.notSelf(me, id, "Change your own password from your account page");
+    if (!(await this.admins.setPassword(id, await hashPassword(password), requireChange))) {
       throw new NotFoundError("Team member");
     }
-    return { member: await this.member(id), temporaryPassword: password };
+    return this.member(id);
   }
 
   /** Lost phone: removes the authenticator; the member sets a new one up at next sign-in. */

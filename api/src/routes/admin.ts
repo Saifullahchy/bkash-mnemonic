@@ -9,6 +9,7 @@ import { createDashboardRouter } from "../modules/admin/dashboard/dashboard.rout
 import { createAdminHomepageRouter } from "../modules/homepage/homepage.routes.js";
 import { createAdminMerchantRouter } from "../modules/admin/merchants/adminMerchant.routes.js";
 import { createLeaderboardRouter } from "../modules/admin/leaderboard/leaderboard.routes.js";
+import { createSecurityRouter } from "../modules/admin/security/ipRule.routes.js";
 import { createTeamRouter } from "../modules/admin/team/team.routes.js";
 import { createAdminOtpRouter } from "../modules/otp/adminOtp.routes.js";
 import { createParticipantsRouter } from "../modules/admin/participants/participants.routes.js";
@@ -19,6 +20,8 @@ import { createParticipantsRouter } from "../modules/admin/participants/particip
  */
 export function createAdminRouter({ controllers, middleware, config }: Container): Router {
   const router = Router();
+  // Before anything else, sign-in included: refused addresses learn nothing.
+  router.use(middleware.adminIpGate);
   // Sign-in and sign-out write their own audit entries (they know the real reason).
   router.use("/auth", createAdminAuthRouter(controllers.adminAuth, middleware.adminAuth, config));
 
@@ -28,6 +31,7 @@ export function createAdminRouter({ controllers, middleware, config }: Container
   // Every change below is written to the audit log, whatever its outcome.
   router.use(middleware.adminAuditTrail);
   router.use("/audit-logs", createAuditLogRouter(controllers.auditLogs));
+  router.use("/security", createSecurityRouter(controllers.security, middleware.adminAuth));
   router.use("/team", createTeamRouter(controllers.team, middleware.adminAuth));
   router.use("/dashboard", createDashboardRouter(controllers.dashboard));
   router.use("/campaigns", createLeaderboardRouter(controllers.leaderboard, middleware.adminAuth));

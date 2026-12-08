@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AdminModel } from "../../src/modules/admin/admin.model.js";
 import { AuditLogModel } from "../../src/modules/admin/audit/auditLog.model.js";
-import { temporaryPassword } from "../../src/modules/admin/team/team.service.js";
 import { adminCookie, ADMIN_PASSWORD, createAdmin } from "../helpers/admin.js";
 import { testApp } from "../helpers/testApp.js";
 
@@ -64,55 +63,79 @@ describe("GET /v1/admin/team", () => {
   });
 });
 
+const MEMBER_PASSWORD = "rina-chosen-by-the-boss";
+
 describe("POST /v1/admin/team", () => {
-  it("adds a member with a temporary password that works once shown", async () => {
+  it("adds a member with the email and password the super admin chose", async () => {
     const { app, cookie } = await asBoss();
     const res = await app
       .post(TEAM)
       .set("Cookie", cookie)
-      .send({ name: "  Rina  ", email: "Rina@Example.com", role: "support" })
+      .send({
+        name: "  Rina  ",
+        email: "Rina@Example.com",
+        role: "support",
+        password: MEMBER_PASSWORD,
+      })
       .expect(201);
 
-    expect(res.body.data.member).toMatchObject({
+    expect(res.body.data).toMatchObject({
       name: "Rina",
       email: "rina@example.com",
       role: "support",
       isActive: true,
-      mustChangePassword: true,
+      mustChangePassword: false,
     });
-    const password = res.body.data.temporaryPassword as string;
-    expect(password).toMatch(/^[A-Za-z2-9]{4}(-[A-Za-z2-9]{4}){3}$/);
-    expect(res.headers["cache-control"]).toMatch(/no-store/);
+    expect(JSON.stringify(res.body)).not.toContain(MEMBER_PASSWORD);
 
-    const login = await signIn("rina@example.com", password).expect(200);
-    expect(login.body.data.admin.mustChangePassword).toBe(true);
-  });
-
-  it("never makes the same temporary password twice", () => {
-    expect(new Set(Array.from({ length: 50 }, temporaryPassword)).size).toBe(50);
+    // A full account: signs in and uses the panel straight away.
+    const login = await signIn("rina@example.com", MEMBER_PASSWORD).expect(200);
+    expect(login.body.data.admin.mustChangePassword).toBe(false);
+    await testApp().get("/v1/admin/dashboard").set("Cookie", sessionCookie(login)).expect(200);
+    const stored = await AdminModel.findOne({ email: "rina@example.com" })
+      .select("+passwordHash")
+      .lean()
+      .exec();
+    expect(stored?.passwordHash).toMatch(/^scrypt\$/);
   });
 
   it("refuses an email already on the team, and bad input", async () => {
     const { app, cookie } = await asBoss();
-    const post = (body: Record<string, unknown>) => app.post(TEAM).set("Cookie", cookie).send(body);
+    const post = (body: Record<string, unknown>) =>
+      app
+        .post(TEAM)
+        .set("Cookie", cookie)
+        .send({ password: MEMBER_PASSWORD, ...body });
     await post({ name: "Dup", email: BOSS.toUpperCase(), role: "admin" }).expect(409);
     await post({ name: "", email: "x@example.com", role: "admin" }).expect(400);
     await post({ name: "X", email: "not-an-email", role: "admin" }).expect(400);
     await post({ name: "X", email: "x@example.com", role: "owner" }).expect(400);
-    await post({ name: "X", email: "x@example.com", role: "admin", password: "mine" }).expect(400);
+    await post({ name: "X", email: "x@example.com", role: "admin", password: "short" }).expect(400);
+    await post({ name: "X", email: "x@example.com", role: "admin", password: undefined }).expect(
+      400,
+    );
+    await post({ name: "X", email: "x@example.com", role: "admin", isActive: false }).expect(400);
+    expect(await AdminModel.countDocuments()).toBe(1);
   });
 });
 
-describe("a temporary password", () => {
+describe("a password the member must change", () => {
   async function newMember() {
     const { app, cookie } = await asBoss();
-    const res = await app
+    await app
       .post(TEAM)
       .set("Cookie", cookie)
-      .send({ name: "Rina", email: "rina@example.com", role: "admin" })
+      .send({
+        name: "Rina",
+        email: "rina@example.com",
+        role: "admin",
+        password: MEMBER_PASSWORD,
+        requireChange: true,
+      })
       .expect(201);
-    const password = res.body.data.temporaryPassword as string;
+    const password = MEMBER_PASSWORD;
     const login = await signIn("rina@example.com", password).expect(200);
+    expect(login.body.data.admin.mustChangePassword).toBe(true);
     return { password, cookie: sessionCookie(login) };
   }
 
@@ -222,7 +245,7 @@ describe("PATCH /v1/admin/team/:id", () => {
 });
 
 describe("resets", () => {
-  it("reset-password gives a new temporary password and ends the member's sessions", async () => {
+  it("reset-password sets the password the super admin chose and ends the member's sessions", async () => {
     const { app, cookie, boss } = await asBoss();
     const member = await createAdmin({ email: "m@example.com" });
     const memberCookie = await adminCookie("m@example.com");
@@ -230,18 +253,25 @@ describe("resets", () => {
       { _id: member._id },
       { lockedUntil: new Date(Date.now() + 3_600_000) },
     ).exec();
+    const reset = (id: string, body: Record<string, unknown>) =>
+      app.post(`${TEAM}/${id}/reset-password`).set("Cookie", cookie).send(body);
 
-    const res = await app
-      .post(`${TEAM}/${member.id}/reset-password`)
-      .set("Cookie", cookie)
-      .expect(200);
-    const password = res.body.data.temporaryPassword as string;
-    expect(res.body.data.member).toMatchObject({ mustChangePassword: true, lockedUntil: null });
+    await reset(member.id, { password: "short" }).expect(400);
+    await reset(member.id, {}).expect(400);
+    const res = await reset(member.id, { password: "a-brand-new-password" }).expect(200);
+    expect(res.body.data).toMatchObject({ mustChangePassword: false, lockedUntil: null });
+    expect(JSON.stringify(res.body)).not.toContain("a-brand-new-password");
 
     await app.get("/v1/admin/auth/me").set("Cookie", memberCookie).expect(401);
     await signIn("m@example.com", ADMIN_PASSWORD).expect(401);
-    await signIn("m@example.com", password).expect(200);
-    await app.post(`${TEAM}/${boss.id}/reset-password`).set("Cookie", cookie).expect(403);
+    await signIn("m@example.com", "a-brand-new-password").expect(200);
+
+    const forced = await reset(member.id, {
+      password: "another-new-password",
+      requireChange: true,
+    }).expect(200);
+    expect(forced.body.data.mustChangePassword).toBe(true);
+    await reset(boss.id, { password: "a-brand-new-password" }).expect(403);
   });
 
   it("reset-2fa removes the authenticator and ends the member's sessions", async () => {
@@ -280,9 +310,12 @@ describe("audit", () => {
     await app
       .post(TEAM)
       .set("Cookie", cookie)
-      .send({ name: "N", email: "n@example.com", role: "support" });
+      .send({ name: "N", email: "n@example.com", role: "support", password: MEMBER_PASSWORD });
     await app.patch(`${TEAM}/${member.id}`).set("Cookie", cookie).send({ role: "support" });
-    await app.post(`${TEAM}/${member.id}/reset-password`).set("Cookie", cookie);
+    await app
+      .post(`${TEAM}/${member.id}/reset-password`)
+      .set("Cookie", cookie)
+      .send({ password: MEMBER_PASSWORD });
     await app.post(`${TEAM}/${member.id}/reset-2fa`).set("Cookie", cookie);
     await app.post(`${TEAM}/${member.id}/sign-out`).set("Cookie", cookie);
 

@@ -18,6 +18,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/otp", label: "OTP SMS", icon: "/images/icons/act-phone.svg" },
   { href: "/export", label: "Export Data", icon: "/images/icons/nav-dl.svg" },
   { href: "/team", label: "Team", icon: "/images/icons/shield.svg", superAdminOnly: true },
+  { href: "/security", label: "Security", icon: "/images/icons/lock.svg", superAdminOnly: true },
 ];
 
 /** Breadcrumb trail for a path: "Admin › Campaigns › New campaign". */

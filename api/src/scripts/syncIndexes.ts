@@ -11,6 +11,10 @@ import { logger } from "../config/logger.js";
 import { ActivityModel } from "../modules/activity/activity.model.js";
 import { AdminModel } from "../modules/admin/admin.model.js";
 import { AuditLogModel } from "../modules/admin/audit/auditLog.model.js";
+import {
+  AdminIpRuleModel,
+  AdminSecuritySettingsModel,
+} from "../modules/admin/security/ipRule.model.js";
 import { AdminSignInModel } from "../modules/admin/signIns/signIn.model.js";
 import { ExportLogModel } from "../modules/admin/exports/exportLog.model.js";
 import { ReportScheduleModel } from "../modules/admin/exports/reportSchedule.model.js";
@@ -30,6 +34,8 @@ const MODELS: Model<never>[] = [
   AdminModel,
   AuditLogModel,
   AdminSignInModel,
+  AdminIpRuleModel,
+  AdminSecuritySettingsModel,
   ExportLogModel,
   ReportScheduleModel,
   CampaignModel,

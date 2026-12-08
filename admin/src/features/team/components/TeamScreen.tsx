@@ -96,38 +96,92 @@ function Badge({
   );
 }
 
-/** The temporary password, shown once after adding a member or resetting a password. */
-function PasswordReveal({
-  member,
+const PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+
+/** 16 random characters in four groups; no look-alike letters (0/O, 1/l/I). */
+function generatePassword(): string {
+  // Values 0..215 map evenly onto the 54-letter alphabet; the rest are skipped.
+  const picked: string[] = [];
+  while (picked.length < 16) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(32))) {
+      if (byte < 216 && picked.length < 16) picked.push(PASSWORD_ALPHABET[byte % 54]!);
+    }
+  }
+  return [0, 4, 8, 12].map((start) => picked.slice(start, start + 4).join("")).join("-");
+}
+
+/** Password chosen by the super admin, with a generator and the "must change" option. */
+function PasswordFields({
   password,
-  onClose,
+  onPassword,
+  requireChange,
+  onRequireChange,
 }: {
-  member: TeamMember;
   password: string;
-  onClose: () => void;
+  onPassword: (value: string) => void;
+  requireChange: boolean;
+  onRequireChange: (value: boolean) => void;
 }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-muted text-sm">
-        Give this temporary password to <strong className="text-ink">{member.name}</strong> (
-        {member.email}) in person or over a private channel. It is shown only now. They will be
-        asked to set up an authenticator app and choose their own password when they sign in.
-      </p>
-      <div className="border-line bg-canvas flex items-center justify-between gap-3 rounded-xl border px-4 py-3">
-        <code className="text-ink font-mono text-base tracking-wider select-all">{password}</code>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => void navigator.clipboard.writeText(password).then(() => setCopied(true))}
-        >
-          {copied ? "Copied" : "Copy"}
-        </Button>
-      </div>
-      <Button onClick={onClose} className="self-end">
-        Done
-      </Button>
-    </div>
+    <>
+      <Field
+        label="Password"
+        htmlFor="member-password"
+        required
+        hint="At least 12 characters. Pass it on privately; it is not shown again after you save."
+        error={
+          password.length > 0 && password.length < 12 ? "Use at least 12 characters" : undefined
+        }
+        aside={
+          <span className="flex gap-3">
+            <button
+              type="button"
+              className="text-xs font-semibold text-[#e2136e] hover:underline"
+              onClick={() => {
+                onPassword(generatePassword());
+                setCopied(false);
+              }}
+            >
+              Generate
+            </button>
+            <button
+              type="button"
+              disabled={!password}
+              className="text-xs font-semibold text-[#e2136e] hover:underline disabled:opacity-40"
+              onClick={() =>
+                void navigator.clipboard.writeText(password).then(() => setCopied(true))
+              }
+            >
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </span>
+        }
+      >
+        <Input
+          id="member-password"
+          value={password}
+          onChange={(e) => {
+            onPassword(e.target.value);
+            setCopied(false);
+          }}
+          maxLength={200}
+          autoComplete="off"
+          spellCheck={false}
+          className="font-mono"
+          required
+        />
+      </Field>
+      <label className="text-muted flex cursor-pointer items-center gap-2 text-[13px]">
+        <input
+          type="checkbox"
+          checked={requireChange}
+          onChange={(e) => onRequireChange(e.target.checked)}
+          className="size-4 accent-[#e2136e]"
+        />
+        Ask them to choose their own password at first sign-in
+      </label>
+    </>
   );
 }
 
@@ -135,23 +189,31 @@ function AddMemberForm({
   onAdded,
   onCancel,
 }: {
-  onAdded: (member: TeamMember, password: string) => void;
+  onAdded: (member: TeamMember) => void;
   onCancel: () => void;
 }) {
   const [addMember, { isLoading }] = useAddMemberMutation();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<AdminRole>("support");
+  const [password, setPassword] = useState("");
+  const [requireChange, setRequireChange] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const result = await addMember({ name: name.trim(), email: email.trim(), role });
+    const result = await addMember({
+      name: name.trim(),
+      email: email.trim(),
+      role,
+      password,
+      requireChange,
+    });
     if ("error" in result) {
       setError(getApiErrorMessage(result.error));
       return;
     }
-    onAdded(result.data.member, result.data.temporaryPassword);
+    onAdded(result.data);
   };
 
   return (
@@ -176,6 +238,12 @@ function AddMemberForm({
           required
         />
       </Field>
+      <PasswordFields
+        password={password}
+        onPassword={setPassword}
+        requireChange={requireChange}
+        onRequireChange={setRequireChange}
+      />
       <Field label="Role" htmlFor="member-role" hint={ROLE_HELP[role]}>
         <Select
           id="member-role"
@@ -198,8 +266,61 @@ function AddMemberForm({
         <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
-        <Button type="submit" disabled={isLoading || !name.trim() || !email.trim()}>
-          {isLoading ? "Adding…" : "Add member"}
+        <Button
+          type="submit"
+          disabled={isLoading || !name.trim() || !email.trim() || password.length < 12}
+        >
+          {isLoading ? "Creating…" : "Create member"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ResetPasswordForm({
+  member,
+  onDone,
+}: {
+  member: TeamMember;
+  onDone: (saved: boolean) => void;
+}) {
+  const [resetPassword, { isLoading }] = useResetMemberPasswordMutation();
+  const [password, setPassword] = useState("");
+  const [requireChange, setRequireChange] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const result = await resetPassword({ id: member.id, password, requireChange });
+    if ("error" in result) {
+      setError(getApiErrorMessage(result.error));
+      return;
+    }
+    onDone(true);
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-muted text-sm">
+        {member.name}&apos;s current password stops working and they are signed out everywhere.
+      </p>
+      <PasswordFields
+        password={password}
+        onPassword={setPassword}
+        requireChange={requireChange}
+        onRequireChange={setRequireChange}
+      />
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+          {error}
+        </p>
+      )}
+      <div className="mt-2 flex justify-end gap-2">
+        <Button variant="secondary" onClick={() => onDone(false)} disabled={isLoading}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="danger" disabled={isLoading || password.length < 12}>
+          {isLoading ? "Saving…" : "Set new password"}
         </Button>
       </div>
     </form>
@@ -228,7 +349,6 @@ function MemberSignIns({ member, onClose }: { member: TeamMember; onClose: () =>
 type Pending =
   | { kind: "role"; member: TeamMember; role: AdminRole }
   | { kind: "access"; member: TeamMember }
-  | { kind: "password"; member: TeamMember }
   | { kind: "twoFactor"; member: TeamMember }
   | { kind: "signOut"; member: TeamMember };
 
@@ -260,14 +380,6 @@ function confirmText(p: Pending): {
             description: "They can sign in again with their existing password and authenticator.",
             label: "Switch on",
           };
-    case "password":
-      return {
-        title: `Reset ${name}'s password?`,
-        description:
-          "Their current password stops working and they are signed out. You get a temporary password to pass on.",
-        label: "Reset password",
-        destructive: true,
-      };
     case "twoFactor":
       return {
         title: `Reset ${name}'s authenticator?`,
@@ -290,7 +402,6 @@ export function TeamScreen() {
   const allowed = isSuperAdmin(me?.role);
   const { data: team, isLoading, isError } = useListTeamQuery(undefined, { skip: !allowed });
   const [updateMember, updating] = useUpdateMemberMutation();
-  const [resetPassword, resettingPassword] = useResetMemberPasswordMutation();
   const [resetTwoFactor, resettingTwoFactor] = useResetMemberTwoFactorMutation();
   const [signOutMember, signingOut] = useSignOutMemberMutation();
   const toast = useToast();
@@ -298,12 +409,8 @@ export function TeamScreen() {
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const [history, setHistory] = useState<TeamMember | null>(null);
-  const [reveal, setReveal] = useState<{ member: TeamMember; password: string } | null>(null);
-  const busy =
-    updating.isLoading ||
-    resettingPassword.isLoading ||
-    resettingTwoFactor.isLoading ||
-    signingOut.isLoading;
+  const [passwordFor, setPasswordFor] = useState<TeamMember | null>(null);
+  const busy = updating.isLoading || resettingTwoFactor.isLoading || signingOut.isLoading;
 
   if (me && !allowed) {
     return (
@@ -321,7 +428,6 @@ export function TeamScreen() {
     if (pending.kind === "role") result = await updateMember({ id: member.id, role: pending.role });
     else if (pending.kind === "access")
       result = await updateMember({ id: member.id, isActive: !member.isActive });
-    else if (pending.kind === "password") result = await resetPassword(member.id);
     else if (pending.kind === "twoFactor") result = await resetTwoFactor(member.id);
     else result = await signOutMember(member.id);
 
@@ -330,9 +436,7 @@ export function TeamScreen() {
       toast.error(getApiErrorMessage(result.error));
       return;
     }
-    if (pending.kind === "password" && "temporaryPassword" in result.data) {
-      setReveal({ member: result.data.member, password: result.data.temporaryPassword });
-    } else toast.success(`${member.name} updated`);
+    toast.success(`${member.name} updated`);
   };
 
   const actionsFor = (member: TeamMember): MenuItem[] => {
@@ -345,7 +449,7 @@ export function TeamScreen() {
       })),
       {
         label: "Reset password",
-        onSelect: () => setPending({ kind: "password", member }),
+        onSelect: () => setPasswordFor(member),
         disabled: self,
       },
       {
@@ -436,7 +540,9 @@ export function TeamScreen() {
                       ) : (
                         <Badge tone="green">Active</Badge>
                       )}
-                      {member.mustChangePassword && <Badge tone="amber">Temporary password</Badge>}
+                      {member.mustChangePassword && (
+                        <Badge tone="amber">Must change password</Badge>
+                      )}
                     </div>
                   </td>
                   <td className="px-4 py-3.5">
@@ -467,19 +573,25 @@ export function TeamScreen() {
       <Modal open={adding} title="Add a team member" onClose={() => setAdding(false)}>
         <AddMemberForm
           onCancel={() => setAdding(false)}
-          onAdded={(member, password) => {
+          onAdded={(member) => {
             setAdding(false);
-            setReveal({ member, password });
+            toast.success(`${member.name} can now sign in`);
           }}
         />
       </Modal>
 
-      <Modal open={reveal !== null} title="Temporary password" onClose={() => setReveal(null)}>
-        {reveal && (
-          <PasswordReveal
-            member={reveal.member}
-            password={reveal.password}
-            onClose={() => setReveal(null)}
+      <Modal
+        open={passwordFor !== null}
+        title={passwordFor ? `Reset ${passwordFor.name}'s password` : ""}
+        onClose={() => setPasswordFor(null)}
+      >
+        {passwordFor && (
+          <ResetPasswordForm
+            member={passwordFor}
+            onDone={(saved) => {
+              if (saved) toast.success(`${passwordFor.name}'s password was changed`);
+              setPasswordFor(null);
+            }}
           />
         )}
       </Modal>

@@ -47,9 +47,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className="border-line shadow-card w-full max-w-[440px] rounded-[18px] border bg-white p-8">
           <h1 className="text-ink text-2xl font-extrabold">Set your own password</h1>
           <p className="text-muted mt-1.5 mb-6 text-sm">
-            You signed in with a temporary password. Choose your own to continue, {admin.name}.
+            Your password was set by a super admin. Choose your own to continue, {admin.name}.
           </p>
-          <ChangePasswordForm currentLabel="Temporary password" submitLabel="Save and continue" />
+          <ChangePasswordForm
+            currentLabel="Password you were given"
+            submitLabel="Save and continue"
+          />
         </div>
       </div>
     );

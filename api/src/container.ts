@@ -26,6 +26,8 @@ import { ExportsService } from "./modules/admin/exports/exports.service.js";
 import { ReportService } from "./modules/admin/exports/report.service.js";
 import { AdminAuthService } from "./modules/admin/auth/adminAuth.service.js";
 import { TeamController } from "./modules/admin/team/team.routes.js";
+import { createAdminIpGate, IpRuleController } from "./modules/admin/security/ipRule.routes.js";
+import { IpRuleService } from "./modules/admin/security/ipRule.service.js";
 import { SignInService } from "./modules/admin/signIns/signIn.service.js";
 import { TeamService } from "./modules/admin/team/team.service.js";
 import { TwoFactorService } from "./modules/admin/auth/twoFactor.service.js";
@@ -127,11 +129,14 @@ export interface Container {
     adminAuth: AdminAuthMiddleware;
     /** Logs changing admin requests; mounted after requireAdmin. */
     adminAuditTrail: RequestHandler;
+    /** Blocked addresses and the allowed list; first on the admin router. */
+    adminIpGate: RequestHandler;
   };
   controllers: {
     adminAuth: AdminAuthController;
     auditLogs: AuditLogController;
     team: TeamController;
+    security: IpRuleController;
     adminCampaigns: AdminCampaignController;
     adminContent: AdminContentController;
     adminMerchants: AdminMerchantController;
@@ -245,6 +250,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
   );
   const auditLogService = new AuditLogService();
   const signInService = new SignInService();
+  const ipRuleService = new IpRuleService();
   const loginChallenges = new ChallengeTokens(env.ADMIN_SESSION_SECRET, LOGIN_CHALLENGE_SECONDS);
   const adminAuthService = new AdminAuthService(
     adminRepository,
@@ -326,6 +332,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
         challengeMaxAgeMs: loginChallenges.maxAgeMs,
       }),
       adminAuditTrail: createAuditTrail(auditLogService),
+      adminIpGate: createAdminIpGate(ipRuleService, auditLogService),
     },
     controllers: {
       adminAuth: new AdminAuthController(
@@ -336,6 +343,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       ),
       auditLogs: new AuditLogController(auditLogService),
       team: new TeamController(new TeamService(adminRepository, clock), signInService),
+      security: new IpRuleController(ipRuleService),
       adminCampaigns: new AdminCampaignController(adminCampaignService),
       adminContent: new AdminContentController(contentService),
       adminMerchants: new AdminMerchantController(merchantService),
