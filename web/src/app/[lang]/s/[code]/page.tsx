@@ -26,13 +26,15 @@ export async function generateMetadata({
   const title = `${offer.title} — ${offer.subtitle}`;
   // An offer without its own banner falls back to the site-wide preview image.
   const images = offer.bannerUrl ? [{ url: offer.bannerUrl, width: 686, height: 304 }] : [OG_IMAGE];
+  // The campaign's "Offer description" from the admin panel; the offer title when it is empty.
+  const description = offer.description || offer.subtitle;
   return {
     title,
-    description: offer.description || offer.subtitle,
+    description,
     // Personal share links must not be indexed by search engines.
     robots: { index: false, follow: false },
-    openGraph: { title, description: offer.description || offer.subtitle, images, type: "website" },
-    twitter: { card: "summary_large_image", title, images: images.map((i) => i.url) },
+    openGraph: { title, description, images, type: "website" },
+    twitter: { card: "summary_large_image", title, description, images: images.map((i) => i.url) },
   };
 }
 
