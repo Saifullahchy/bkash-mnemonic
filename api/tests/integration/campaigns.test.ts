@@ -51,7 +51,7 @@ describe("GET /v1/campaigns", () => {
       description: "Description",
       bannerUrl: "https://cdn.example.com/banner.png",
       logoUrl: null,
-      validityLabel: "Valid until 3 Dec",
+      validityLabel: "Runs until 3 December 2026",
       startAt: expect.any(String),
       endAt: expect.any(String),
       status: "live",

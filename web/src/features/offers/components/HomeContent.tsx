@@ -26,7 +26,7 @@ export async function HomeContent() {
         <OfferSection offers={offers} />
       </Container>
       {terms && (
-        // Terms + footer are always visible: no scroll animation.
+        // Terms are always visible: no scroll animation.
         <TermsSection title={terms.title} summary={terms.summary} />
       )}
       <ModalRoot offers={offers} terms={terms} />

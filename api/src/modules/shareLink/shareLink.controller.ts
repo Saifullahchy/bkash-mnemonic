@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { localeOf } from "../../core/i18n/locale.js";
 import { sendSuccess } from "../../core/http/apiResponse.js";
 import { setNoStore } from "../../core/http/cache.js";
 import { participantId } from "../../middlewares/auth.js";
@@ -27,7 +28,7 @@ export class ShareLinkController {
 
   /** GET /me/activity */
   activity = async (req: Request, res: Response): Promise<void> => {
-    const items = await this.service.getActivity(participantId(req));
+    const items = await this.service.getActivity(participantId(req), localeOf(req));
     setNoStore(res);
     sendSuccess(res, items);
   };

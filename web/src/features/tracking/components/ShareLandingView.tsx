@@ -55,32 +55,21 @@ export async function ShareLandingView({ landing }: { landing: ShareLanding }) {
             className="rounded-[20px] shadow-[0_8px_18px_-6px_rgb(226_19_110/0.28)]"
           />
 
-          <div className="flex flex-col gap-3 px-1 pb-1">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-[47px] w-[46px] shrink-0 place-items-center rounded-lg bg-[#fff4f8]">
-                <Image
-                  src={offer.logoUrl ?? "/images/shared/merchant-placeholder.webp"}
-                  alt={t.landing.logoAlt(offer.merchantName)}
-                  width={42}
-                  height={42}
-                  unoptimized={!offer.logoUrl}
-                  className="size-[42px] rounded-[7px] object-cover"
-                />
-              </span>
-              <div className="flex min-w-0 flex-col items-start gap-2">
-                <h1
-                  id="shared-offer-title"
-                  className="max-w-full truncate text-[13px] leading-[normal] font-bold text-[#21181c]"
-                >
-                  {offer.subtitle}
-                </h1>
-                {offer.validityLabel && (
-                  <p className="flex items-center gap-1 rounded bg-[#ffe9f1] px-2 py-1 text-[10px] leading-[normal] font-medium text-[#e2136e]">
-                    {svg("/images/shared/clock.svg", 12, "shrink-0")}
-                    {offer.validityLabel}
-                  </p>
-                )}
-              </div>
+          {/* Same row as the home offer card: name + validity on the left, details pill on the right. */}
+          <div className="flex items-center justify-between gap-3 px-1 pb-1">
+            <div className="flex min-w-0 flex-col items-start gap-2">
+              <h1
+                id="shared-offer-title"
+                className="max-w-full text-base leading-[normal] font-bold break-words text-[#21181c]"
+              >
+                {offer.title}
+              </h1>
+              {offer.validityLabel && (
+                <p className="flex items-center gap-1 rounded bg-[#ffe9f1] px-2 py-1 text-[10px] leading-[normal] font-medium text-[#e2136e]">
+                  {svg("/images/shared/clock.svg", 12, "shrink-0")}
+                  {offer.validityLabel}
+                </p>
+              )}
             </div>
             {/* The campaign's own offer finder page, set in the admin campaign form. */}
             {offer.offerFinderUrl && (
@@ -88,9 +77,16 @@ export async function ShareLandingView({ landing }: { landing: ShareLanding }) {
                 href={offer.offerFinderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-center text-xs leading-[normal] font-medium text-[#b70d57] underline hover:text-[#e2136e]"
+                aria-label={t.landing.knowMore}
+                className="group flex shrink-0 items-center gap-1 rounded-full border border-[#e3126e] px-3 py-1.5 text-[11px] leading-[normal] font-medium whitespace-nowrap text-[#e3126e] transition-[background-color,transform] duration-150 hover:bg-[#e3126e]/5 active:scale-95"
               >
-                {t.landing.knowMore}
+                {t.offers.detailsButton}{" "}
+                <span
+                  aria-hidden
+                  className="inline-block transition-transform duration-200 group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
               </a>
             )}
           </div>
@@ -121,7 +117,6 @@ export async function ShareLandingView({ landing }: { landing: ShareLanding }) {
                   <br />
                   <span className="text-[#e2136e]">{offer.reward.title}</span>
                 </p>
-                <p className="text-xs leading-[17px] text-[#5c5459]">{t.landing.shareToo}</p>
               </div>
             </div>
           )}
@@ -137,9 +132,6 @@ export async function ShareLandingView({ landing }: { landing: ShareLanding }) {
             {ended ? t.landing.seeLiveOffers : t.landing.visitWebsite}
             <span aria-hidden>↗</span>
           </Link>
-          <p className="text-center text-[11px] leading-[normal] text-[#5c5459]">
-            {t.landing.startsOnWebsite}
-          </p>
         </section>
       </article>
 

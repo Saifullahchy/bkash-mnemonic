@@ -1,7 +1,5 @@
 export const BRAND = {
   name: "Mnemonic",
-  copyrightOwner: "bKash",
-  copyrightYear: 2026,
 } as const;
 
 /** Default link-preview image (Facebook, WhatsApp, X…), used when a page has no image of its own. */

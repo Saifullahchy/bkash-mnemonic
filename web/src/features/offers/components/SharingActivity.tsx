@@ -95,7 +95,7 @@ export function SharingActivity({ activity }: { activity: OfferActivity[] }) {
             >
               {t.activity.friends(item.opens, formatCount(item.opens, locale))}
             </p>
-            <p className="col-start-2 row-start-3 text-xs leading-[15px] font-semibold whitespace-nowrap text-[#e2136e]">
+            <p className="col-start-2 row-start-3 text-xs leading-[15px] font-semibold break-words text-[#e2136e]">
               {t.activity.openedYourLink}
             </p>
           </li>

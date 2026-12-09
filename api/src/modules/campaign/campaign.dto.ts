@@ -1,5 +1,5 @@
 import { localized, type Locale } from "../../core/i18n/locale.js";
-import { validUntilLabel } from "../../core/utils/time.js";
+import { runsUntilLabel, validUntilLabel } from "../../core/utils/time.js";
 import type { CampaignLifecycle } from "./campaign.domain.js";
 import type { CampaignRecord } from "./campaign.model.js";
 
@@ -34,7 +34,7 @@ export interface PublicOfferDto {
   totalOpens: number;
   /** This campaign's own terms (sanitised HTML); null → show the site-wide terms. */
   termsHtml: string | null;
-  /** "Know more on offer finder" link on the shared-link page; null → hidden. */
+  /** "Click to see the offer details" link on the shared-link page; null → hidden. */
   offerFinderUrl: string | null;
 }
 
@@ -42,13 +42,14 @@ export const DEFAULT_PRIZE_HEADLINE = "You could win an";
 const DEFAULT_PRIZE_HEADLINE_BN = "আপনি জিততে পারেন";
 
 /**
- * Bangla validity label: the one the admin wrote, else the Bangla form of an
- * auto-generated "Valid until …", else the admin's own default-language label.
+ * Validity label shown to visitors: the Bangla one the admin wrote (when Bangla is asked
+ * for), else "Runs until …" in the asked language for an automatic label, else the
+ * admin's own default-language label as written.
  */
-function banglaValidityLabel(campaign: CampaignRecord): string {
+function publicValidityLabel(campaign: CampaignRecord, locale: Locale): string {
   const { validityLabel, endAt } = campaign.schedule;
-  if (campaign.bn?.validityLabel) return campaign.bn.validityLabel;
-  return validityLabel === validUntilLabel(endAt) ? validUntilLabel(endAt, "bn") : validityLabel;
+  if (locale === "bn" && campaign.bn?.validityLabel) return campaign.bn.validityLabel;
+  return validityLabel === validUntilLabel(endAt) ? runsUntilLabel(endAt, locale) : validityLabel;
 }
 
 /**
@@ -71,8 +72,7 @@ export function toPublicOfferDto(
     description: localized(locale, campaign.description, bn?.description),
     bannerUrl: campaign.media.bannerUrl ?? null,
     logoUrl: campaign.media.logoUrl ?? null,
-    validityLabel:
-      locale === "bn" ? banglaValidityLabel(campaign) : campaign.schedule.validityLabel,
+    validityLabel: publicValidityLabel(campaign, locale),
     startAt: campaign.schedule.startAt.toISOString(),
     endAt: campaign.schedule.endAt.toISOString(),
     status,

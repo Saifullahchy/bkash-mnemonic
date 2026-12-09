@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { env } from "@/lib/env";
 import { RichTextEditor } from "@/features/terms/components/RichTextEditor";
 import {
-  autoValidityLabel,
+  autoValidityDisplay,
   autoValidityLabelBn,
   DEFAULT_PRIZE_HEADLINE,
   DEFAULT_PRIZE_HEADLINE_BN,
@@ -177,7 +177,7 @@ export function BasicInfoSection({
         <Field
           label="Offer finder link"
           htmlFor={`${id}-offer-finder`}
-          hint={`Opened by "Know more on offer finder" on the shared link. Leave empty to hide it.`}
+          hint={`Opened by "Click to see the offer details" on the shared link. Leave empty to hide it.`}
           error={errors.offerFinderUrl?.message}
           className="sm:col-span-2"
         >
@@ -310,7 +310,7 @@ export function ScheduleSection() {
         <Field label="Validity label" htmlFor={`${id}-label`} error={errors.validityLabel?.message}>
           <Input
             id={`${id}-label`}
-            placeholder={autoValidityLabel(endDate) || "Valid until 30 Nov"}
+            placeholder={autoValidityDisplay(endDate) || "Runs until 30 November 2026"}
             {...register("validityLabel")}
           />
         </Field>
@@ -466,7 +466,7 @@ export function BanglaSection({
     control,
     name: ["name", "offerTitle", "rewardTitle", "endDate", "validityLabel"],
   });
-  // Without a Bangla label, only an automatic "Valid until …" is translated.
+  // Without a Bangla label, only an automatic "Runs until …" is translated.
   const labelFallback = validityLabel?.trim() || autoValidityLabelBn(endDate);
 
   return (
@@ -549,7 +549,7 @@ export function BanglaSection({
           <Input
             id={`${id}-label`}
             lang="bn"
-            placeholder={labelFallback || "৩০ নভেম্বর পর্যন্ত বৈধ"}
+            placeholder={labelFallback || "চলবে ৩০ নভেম্বর ২০২৬ পর্যন্ত"}
             aria-invalid={Boolean(errors.bnValidityLabel)}
             {...register("bnValidityLabel")}
           />

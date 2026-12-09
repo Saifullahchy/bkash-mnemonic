@@ -5,7 +5,7 @@ import { useAppDispatch } from "@/store/hooks";
 import { modalOpened } from "@/store/slices/uiSlice";
 
 /**
- * Full-width "Terms and conditions" row above the footer (Figma node 480:592).
+ * Full-width "Terms and conditions" row at the bottom of the home page (Figma node 480:592).
  * Figma strokes sit inside the 91px frame, so padding is 18px minus the 1px border.
  */
 export function TermsSection({ title, summary }: { title: string; summary: string }) {

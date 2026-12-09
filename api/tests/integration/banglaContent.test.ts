@@ -66,7 +66,7 @@ describe("campaign texts in Bangla", () => {
       expect(english).toMatchObject({
         title: "Foodi Food Fair",
         subtitle: "Tk 200 discount",
-        validityLabel: "Valid until 3 Dec",
+        validityLabel: "Runs until 3 December 2026",
         termsHtml: null,
         reward: { title: "iPhone 18 Pro", headline: "You could win an" },
       });
@@ -114,7 +114,15 @@ describe("campaign texts in Bangla", () => {
     );
 
     const list = await offers("?lang=bn");
-    expect(list.map((o) => o.validityLabel)).toEqual(["৩ ডিসেম্বর পর্যন্ত বৈধ", "While stocks last"]);
+    expect(list.map((o) => o.validityLabel)).toEqual([
+      "চলবে ৩ ডিসেম্বর ২০২৬ পর্যন্ত",
+      "While stocks last",
+    ]);
+    expect((await offers("")).map((o) => o.validityLabel)).toEqual([
+      "Runs until 3 December 2026",
+      "While stocks last",
+    ]);
+    // The saved label stays the automatic marker; only what visitors see changes.
     expect(auto.schedule.validityLabel).toBe("Valid until 3 Dec");
   });
 
@@ -171,9 +179,9 @@ describe("campaign texts in Bangla", () => {
     const labelFor = async (query: string) =>
       (await app().get(`/v1/me/activity${query}`).set("Cookie", session.cookie).expect(200)).body
         .data[0].label as string;
-    // The activity label is the merchant name as entered, in either language.
-    expect(await labelFor("?lang=bn")).toBe("Merchant");
-    expect(await labelFor("")).toBe("Merchant");
+    // The activity label is the offer card title, in the language asked for.
+    expect(await labelFor("?lang=bn")).toBe(BANGLA.name);
+    expect(await labelFor("")).toBe("Foodi Food Fair");
   });
 });
 

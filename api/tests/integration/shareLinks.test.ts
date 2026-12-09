@@ -97,8 +97,8 @@ describe("POST /v1/track/share", () => {
 
 describe("GET /v1/me/activity", () => {
   it("lists every live home campaign with the participant's own progress", async () => {
-    const foodi = await createCampaign({ slug: "foodi", sortOrder: 0 });
-    const store = await createCampaign({ slug: "store", sortOrder: 1 });
+    const foodi = await createCampaign({ slug: "foodi", name: "Foodi Fair", sortOrder: 0 });
+    const store = await createCampaign({ slug: "store", name: "Store Sale", sortOrder: 1 });
     await createCampaign({ slug: "draft", status: "draft" });
     const { cookie } = await loginAs();
     const created = await testApp().put(linkPath(foodi.id)).set("Cookie", cookie);
@@ -109,12 +109,12 @@ describe("GET /v1/me/activity", () => {
     expect(res.body.data).toEqual([
       {
         campaignId: foodi.id,
-        label: "Merchant",
+        label: "Foodi Fair",
         opens: 78,
         shares: 0,
         link: { code: created.body.data.code, url: created.body.data.url },
       },
-      { campaignId: store.id, label: "Merchant", opens: 0, shares: 0, link: null },
+      { campaignId: store.id, label: "Store Sale", opens: 0, shares: 0, link: null },
     ]);
     expect(res.headers["cache-control"]).toBe("private, no-store");
   });

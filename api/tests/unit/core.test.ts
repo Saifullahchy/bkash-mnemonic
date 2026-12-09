@@ -96,10 +96,21 @@ describe("sanitizeRichText", () => {
   });
 });
 
-describe("validUntilLabel in Bangla", () => {
+describe("runsUntilLabel", () => {
+  it("shows the last live day with the full month and year", async () => {
+    const { runsUntilLabel } = await import("../../src/core/utils/time.js");
+    expect(runsUntilLabel(new Date("2026-11-30T18:00:00Z"))).toBe("Runs until 30 November 2026");
+    // 1 Jan 00:00 Dhaka: the last live day is 31 December of the year before.
+    expect(runsUntilLabel(new Date("2026-12-31T18:00:00Z"))).toBe("Runs until 31 December 2026");
+  });
+
   it("uses Bangla digits and month names for the same last live day", async () => {
-    const { validUntilLabel } = await import("../../src/core/utils/time.js");
-    expect(validUntilLabel(new Date("2026-11-30T18:00:00Z"), "bn")).toBe("৩০ নভেম্বর পর্যন্ত বৈধ");
-    expect(validUntilLabel(new Date("2026-01-05T18:00:00Z"), "bn")).toBe("৫ জানুয়ারি পর্যন্ত বৈধ");
+    const { runsUntilLabel } = await import("../../src/core/utils/time.js");
+    expect(runsUntilLabel(new Date("2026-11-30T18:00:00Z"), "bn")).toBe(
+      "চলবে ৩০ নভেম্বর ২০২৬ পর্যন্ত",
+    );
+    expect(runsUntilLabel(new Date("2026-01-05T18:00:00Z"), "bn")).toBe(
+      "চলবে ৫ জানুয়ারি ২০২৬ পর্যন্ত",
+    );
   });
 });

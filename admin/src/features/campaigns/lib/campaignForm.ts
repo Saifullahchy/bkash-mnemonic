@@ -150,15 +150,39 @@ const MONTHS_BN = [
   "ডিসেম্বর",
 ];
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const MONTHS_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
-/** Same as the API's Bangla form of an automatic label: "2026-11-30" → "৩০ নভেম্বর পর্যন্ত বৈধ". */
+const toBanglaDigits = (value: number) =>
+  String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+
+/** What visitors see in Bangla for an automatic label: "2026-11-30" → "চলবে ৩০ নভেম্বর ২০২৬ পর্যন্ত". */
 export function autoValidityLabelBn(endDate: string): string {
-  const [, month, day] = endDate.split("-").map(Number);
-  if (!month || !day) return "";
-  const digits = String(day).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
-  return `${digits} ${MONTHS_BN[month - 1] ?? ""} পর্যন্ত বৈধ`;
+  const [year, month, day] = endDate.split("-").map(Number);
+  if (!year || !month || !day) return "";
+  return `চলবে ${toBanglaDigits(day)} ${MONTHS_BN[month - 1] ?? ""} ${toBanglaDigits(year)} পর্যন্ত`;
 }
 
+/** What visitors see in English for an automatic label: "2026-11-30" → "Runs until 30 November 2026". */
+export function autoValidityDisplay(endDate: string): string {
+  const [year, month, day] = endDate.split("-").map(Number);
+  if (!year || !month || !day) return "";
+  return `Runs until ${day} ${MONTHS_EN[month - 1] ?? ""} ${year}`;
+}
+
+/** The label saved when the field is left empty; the API recognises it as automatic. */
 export function autoValidityLabel(endDate: string): string {
   return endDate ? `Valid until ${inputToDayMonth(endDate)}` : "";
 }

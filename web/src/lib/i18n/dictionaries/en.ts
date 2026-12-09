@@ -63,7 +63,7 @@ export const en = {
     ],
   },
   offers: {
-    title: "Share to win",
+    title: "Share the offers and win prizes",
     liveCount: (count: number, formatted: string) =>
       `${formatted} live ${pluralize(count, "offer")}`,
     empty: "No live offers right now. Check back soon!",
@@ -71,7 +71,8 @@ export const en = {
     detailsButton: "Offer Details",
     detailsHeading: "Offer details",
     /** Follows the bold number of opens. */
-    openedYourLink: (count: number) => `${pluralize(count, "person", "people")} opened your link`,
+    openedYourLink: (count: number) =>
+      `${pluralize(count, "person", "people")} opened and viewed the link`,
     copyLink: "Copy Link",
     copied: "Copied!",
     share: "Share Offer",
@@ -85,9 +86,10 @@ export const en = {
   activity: {
     title: "Activity Update",
     subtitle: "See the total number of shares",
-    listLabel: "Friends who opened your links, per offer",
-    friends: (count: number, formatted: string) => `${formatted} ${pluralize(count, "friend")}`,
-    openedYourLink: "Opened your link",
+    listLabel: "People who opened and viewed your links, per offer",
+    friends: (count: number, formatted: string) =>
+      `${formatted} ${pluralize(count, "person", "people")}`,
+    openedYourLink: "Opened and viewed the link",
   },
   share: {
     title: "Your Personal Share Link",
@@ -108,15 +110,12 @@ export const en = {
     close: "Close",
   },
   landing: {
-    sharedWithYou: "Your friend shared this offer with you",
-    logoAlt: (merchant: string) => `${merchant} logo`,
-    knowMore: "Know more on offer finder",
+    sharedWithYou: "Your friend shared the offer with you",
+    knowMore: "Click to see the offer details",
     shareAndWin: "SHARE & WIN",
     ended: "This campaign has ended — new offers are waiting on our website.",
-    shareToo: "Share this offer too. More shares, better chance.",
     seeLiveOffers: "See live offers",
     visitWebsite: "Visit Our Website",
-    startsOnWebsite: "Sharing starts on our website.",
     loading: "Loading offer…",
     notFoundTitle: "This link doesn't work",
     notFoundBody: "It may be mistyped or no longer available.",
@@ -125,10 +124,6 @@ export const en = {
     title: "We couldn't load the offers",
     body: "Please check your connection and try again.",
     retry: "Try again",
-  },
-  footer: {
-    tagline: "Share responsibly. Rewards make every good deal better.",
-    rights: (year: string, owner: string) => `© ${year} ${owner}. All rights reserved.`,
   },
   errors: {
     generic: "Something went wrong. Please try again.",

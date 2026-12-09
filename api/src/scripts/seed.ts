@@ -118,8 +118,8 @@ const campaigns: SeedCampaign[] = [
 
 const terms = {
   title: "Terms & Conditions",
-  summary:
-    "Rewards are subject to eligibility, campaign validity and merchant availability. One verified mobile number per participant.",
+  summary: "Click to see the terms and conditions for winning prizes by sharing bKash offers",
+  bnSummary: "বিকাশ অফার শেয়ার করে প্রাইজ জেতার শর্তাবলি ও নিয়মাবলি দেখতে ক্লিক করুন",
   sections: [
     {
       heading: "Eligibility",
@@ -187,6 +187,7 @@ async function seed(): Promise<void> {
           summary: terms.summary,
           html: sectionsToHtml(terms.sections),
           sections: [],
+          bn: { title: "", summary: terms.bnSummary, html: "" },
           version: 1,
           savedAt: new Date(),
         },

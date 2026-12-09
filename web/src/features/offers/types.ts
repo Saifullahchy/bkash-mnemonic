@@ -28,7 +28,7 @@ export interface Offer {
   totalOpens: number;
   /** This campaign's own terms (sanitised HTML); null → the site-wide terms. */
   termsHtml: string | null;
-  /** "Know more on offer finder" link on the shared-link page; null hides it. */
+  /** "Click to see the offer details" link on the shared-link page; null hides it. */
   offerFinderUrl: string | null;
 }
 
