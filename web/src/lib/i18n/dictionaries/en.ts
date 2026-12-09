@@ -83,8 +83,8 @@ export const en = {
     bannerAlt: (prize: string) => `Top sharer wins ${prize}`,
   },
   activity: {
-    title: "Your Sharing Activity",
-    subtitle: "A quick look at this campaign.",
+    title: "Activity Update",
+    subtitle: "See the total number of shares",
     listLabel: "Friends who opened your links, per offer",
     friends: (count: number, formatted: string) => `${formatted} ${pluralize(count, "friend")}`,
     openedYourLink: "Opened your link",

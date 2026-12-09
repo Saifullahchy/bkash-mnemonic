@@ -75,8 +75,8 @@ export const bn: Dictionary = {
     bannerAlt: (prize) => `সেরা শেয়ারকারী জিতবেন ${prize}`,
   },
   activity: {
-    title: "আপনার শেয়ারিং অ্যাক্টিভিটি",
-    subtitle: "এই ক্যাম্পেইনের এক নজরে হিসাব।",
+    title: "অ্যাক্টিভিটি আপডেট",
+    subtitle: "দেখে নিন মোট শেয়ারের সংখ্যা",
     listLabel: "প্রতিটি অফারে যত জন বন্ধু আপনার লিংক খুলেছেন",
     friends: (_count, formatted) => `${formatted} জন বন্ধু`,
     openedYourLink: "লিংক খুলেছেন",
