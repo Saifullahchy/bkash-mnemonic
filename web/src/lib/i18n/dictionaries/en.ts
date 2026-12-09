@@ -115,7 +115,7 @@ export const en = {
     shareAndWin: "SHARE & WIN",
     ended: "This campaign has ended — new offers are waiting on our website.",
     seeLiveOffers: "See live offers",
-    visitWebsite: "Visit Our Website",
+    visitWebsite: "Visit to Share",
     loading: "Loading offer…",
     notFoundTitle: "This link doesn't work",
     notFoundBody: "It may be mistyped or no longer available.",

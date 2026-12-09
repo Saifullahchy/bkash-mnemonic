@@ -104,7 +104,7 @@ export const bn: Dictionary = {
     shareAndWin: "শেয়ার করুন ও জিতুন",
     ended: "এই ক্যাম্পেইনটি শেষ হয়েছে — আমাদের ওয়েবসাইটে নতুন অফার অপেক্ষা করছে।",
     seeLiveOffers: "লাইভ অফার দেখুন",
-    visitWebsite: "আমাদের ওয়েবসাইটে যান",
+    visitWebsite: "শেয়ার করতে ভিজিট করুন",
     loading: "অফার লোড হচ্ছে…",
     notFoundTitle: "এই লিংকটি কাজ করছে না",
     notFoundBody: "লিংকটি ভুল টাইপ করা হতে পারে অথবা আর চালু নেই।",
