@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Header } from "@/components/layout/Header";
 import { Container } from "@/components/layout/Container";
+import { getSiteOgImage } from "@/features/offers/api/homeData";
 import { getShareLanding } from "@/features/tracking/api/landingData";
 import { ShareLandingView } from "@/features/tracking/components/ShareLandingView";
-import { OG_IMAGE } from "@/lib/constants";
 import { getI18n } from "@/lib/i18n/server";
 
 /**
@@ -25,7 +25,9 @@ export async function generateMetadata({
   const { offer } = landing;
   const title = `${offer.title} — ${offer.subtitle}`;
   // An offer without its own banner falls back to the site-wide preview image.
-  const images = offer.bannerUrl ? [{ url: offer.bannerUrl, width: 686, height: 304 }] : [OG_IMAGE];
+  const images = offer.bannerUrl
+    ? [{ url: offer.bannerUrl, width: 686, height: 304 }]
+    : [await getSiteOgImage()];
   // The campaign's "Offer description" from the admin panel; the offer title when it is empty.
   const description = offer.description || offer.subtitle;
   return {

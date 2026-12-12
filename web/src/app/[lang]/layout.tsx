@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Bengali } from "next/font/google";
 import { cn } from "@/lib/cn";
-import { BRAND, OG_IMAGE } from "@/lib/constants";
+import { getSiteOgImage } from "@/features/offers/api/homeData";
+import { BRAND } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { LOCALES } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/I18nProvider";
@@ -32,6 +33,7 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   const title = `${BRAND.name} — ${t.meta.title}`;
+  const ogImage = await getSiteOgImage();
   return {
     metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
     title: {
@@ -43,10 +45,10 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description: t.meta.description,
       siteName: BRAND.name,
-      images: [OG_IMAGE],
+      images: [ogImage],
       type: "website",
     },
-    twitter: { card: "summary_large_image", title, images: [OG_IMAGE.url] },
+    twitter: { card: "summary_large_image", title, images: [ogImage.url] },
   };
 }
 
